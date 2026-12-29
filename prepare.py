@@ -15,8 +15,8 @@ def part(key):
             a=read_part(key)
             assert a.shape[:2]==(25,42)
             # Archive precipitation is in millimetres. Keep hundredths for aggregation.
-            assert np.nanmin(a)>=0 and np.nanmax(a)<300
             if not np.isfinite(a).any() and key.startswith('chunk_'):return
+            assert np.nanmin(a)>=0 and np.nanmax(a)<300
             np.save(path,a)
             print(key,'saved',a.shape,flush=True)
             return
@@ -41,7 +41,7 @@ if __name__=='__main__':
         response.raise_for_status()
         available={int(k.text.split('_')[-1].split('.')[0]) for k in ET.fromstring(response.content).findall('.//{*}Key')}
         end=min(max(available),chunk(date(2026,12,31)))
-        keys=['chunk_'+str(i) for i in range(chunk(date(2026,1,1)),end+1)]
+        keys=['chunk_'+str(i) for i in range(chunk(date(2026,1,1))-1,end+1)]
         for key in keys[-2:]:
             (CACHE/(key+'.npy')).unlink(missing_ok=True)
     else:

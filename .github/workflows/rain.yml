@@ -4,7 +4,7 @@ on:
     - cron: '21 9 * * *'
   workflow_dispatch:
   push:
-    paths: ['rain.mjs','update.mjs','.github/workflows/rain.yml']
+    paths: ['rain.mjs','update.mjs','towns.mjs','cells.mjs','coordinates.mjs','grid.py','prepare.py','aggregate.py','.github/workflows/rain.yml']
 permissions:
   contents: write
 concurrency: rain
@@ -14,16 +14,27 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: node --test && node update.mjs
-      - if: always() && hashFiles('data.json') != ''
-        run: |
+      - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests
+      - uses: actions/cache/restore@v4
+        with:
+          path: parts/
+          key: era5-pl-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: era5-pl-v1-
+      - run: node update.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: parts/
+          key: era5-pl-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data.json
+          git add grid data.json
           git diff --cached --quiet && exit 0
-          git commit -m 'Aktualizuj dobowe opady ERA5'
+          git commit -m 'Aktualizuj pełną siatkę miast ERA5'
           git pull --rebase origin main
           git push origin HEAD:main
