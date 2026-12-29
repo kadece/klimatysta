@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
-      max-parallel: 2
+      max-parallel: 4
       fail-fast: false
       matrix:
         start: [1991, 1996, 2001, 2006, 2011, 2016]
@@ -41,15 +41,17 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: daily/
-          key: cpc-${{ hashFiles('borders.json','regions.py') }}-${{ matrix.start }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: cpc-${{ hashFiles('borders.json','regions.py') }}-${{ matrix.start }}-
+          key: cpc-${{ hashFiles('borders.json') }}-${{ matrix.start }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            cpc-${{ hashFiles('borders.json') }}-${{ matrix.start }}-
+            cpc-9161515388582d83a3efe7023ae8a3dd1a78d124ae2f0a29454e184cb2dfc8a0-${{ matrix.start }}-
       - run: pip install numpy shapely pyproj netCDF4 requests
       - run: python regions.py ${{ matrix.start }} $((${{ matrix.start }} + 4))
       - uses: actions/cache/save@v4
         if: always() && hashFiles('daily/*.npy') != ''
         with:
           path: daily/
-          key: cpc-${{ hashFiles('borders.json','regions.py') }}-${{ matrix.start }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: cpc-${{ hashFiles('borders.json') }}-${{ matrix.start }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         with:
           name: daily-${{ matrix.start }}

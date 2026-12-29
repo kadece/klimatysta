@@ -144,6 +144,12 @@ async function load(){
   $('report').hidden=false
   show(summary(data,selected)?selected:-1)
 }
+function yearsText(data,s){
+  if(!data.years)return ''
+  const counts=data.years.slice(s.start,s.start+s.n)
+  const min=Math.min(...counts),max=Math.max(...counts)
+  return ' · norma dobowa z '+min+(min===max?'':'–'+max)+' lat'
+}
 function show(m){
   selected=m
   period.value=m
@@ -163,7 +169,7 @@ function show(m){
   $('amount').textContent=s.diff?(Math.abs(s.diff)<.05?'Poniżej 0,1':fmt(Math.abs(s.diff)))+' mm '+(dry?'poniżej':'powyżej')+' normy':'Opady równe średniej'
   $('observed').textContent='Opady '+fmt(s.actual)+' mm'
   $('baseline').textContent='Norma '+fmt(s.normal)+' mm'
-  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.2026 włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa':'ERA5 · '+provinces[towns[locationName][2]]+' · ok. 5 dni opóźnienia')
+  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.2026 włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):'ERA5 · '+provinces[towns[locationName][2]]+' · ok. 5 dni opóźnienia')
   const all=months.map((_,i)=>summary(current,i))
   const max=Math.max(1,...all.flatMap(a=>a?[a.actual,a.normal]:[]))
   $('months').replaceChildren(...all.map((a,i)=>{

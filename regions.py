@@ -30,7 +30,7 @@ def download(year):
     filename=f'precip.{year}.nc'
     for attempt in range(4):
         try:
-            if attempt in (0,2):
+            if (year==2026 and attempt==0) or attempt==2:
                 response=requests.get('https://psl.noaa.gov/thredds/ncss/grid/Datasets/cpc_global_precip/'+filename,
                     params=dict(var='precip',north=56,south=48,west=13,east=25,time='all',accept='netcdf'),timeout=(7,15))
             else:
@@ -65,8 +65,13 @@ def reduce_year(year,content):
     if year==2026:
         while len(coverage) and coverage[-1].max()==0: coverage=coverage[:-1]
     n=len(coverage)
-    assert n and coverage.min()>.84,(year,coverage.min(),coverage.argmin())
-    result=(np.where(valid,values,0)[:n] @ grid[2].T)/coverage
+    assert n
+    if year==2026:
+        assert coverage.min()>.84,(year,coverage.min(),coverage.argmin())
+    # Keep missing historical days separate from dry days.
+    result=(np.where(valid,values,0)[:n] @ grid[2].T)/np.where(coverage>.84,coverage,np.nan)
+    if np.isnan(result).any():
+        print('Missing dates:',[str(dates[i]) for i in np.where(np.isnan(result).any(axis=1))[0]])
     if year!=2026:
         assert n==365+calendar.isleap(year)
         if n==366:
@@ -87,10 +92,14 @@ def build():
     if old and list(old)==list(borders):
         assert rain.shape[1]>=len(next(iter(old.values()))['rain'])
         norm=np.array([v['norm'] for v in old.values()])
+        count=np.array([v['years'] for v in old.values()])
     else:
-        norm=sum(np.load(cache/f'{y}.npy') for y in range(1991,2021))*10
+        series=np.stack([np.load(cache/f'{y}.npy') for y in range(1991,2021)])
+        count=np.isfinite(series).sum(axis=0)
+        assert count.min()>=25,count.min()
+        norm=np.nanmean(series,axis=0)*300
     assert norm.shape==(16,365) and rain.shape[0]==16
-    data={name:dict(rain=rain[i].round(5).tolist(),norm=norm[i].round(5).tolist()) for i,name in enumerate(borders)}
+    data={name:dict(years=count[i].tolist(),rain=rain[i].round(5).tolist(),norm=norm[i].round(5).tolist()) for i,name in enumerate(borders)}
     output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n')
 
 if __name__=='__main__':
