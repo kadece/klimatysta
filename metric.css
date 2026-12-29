@@ -21,3 +21,6 @@ body[data-metric=temp] .bar i.low,body[data-metric=temp] #trend .low i,body[data
 body[data-metric=temp] :is(.column,.bar)::before{content:"";position:absolute;left:0;right:0;bottom:var(--zero);border-top:1px solid #728699}
 body[data-metric=temp] .pairRow span{position:relative}
 body[data-metric=temp] .pairRow span::after{content:"";position:absolute;top:-2px;bottom:-2px;left:var(--zero);border-left:1px solid #143f65}
+body:not([data-metric=snow]) #flakes{display:none}
+body[data-metric=snow] #result{max-width:70%}
+@media(max-width:600px){#metrics a:last-child{grid-column:1/-1}}

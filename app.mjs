@@ -1,3 +1,4 @@
+import {snowCell} from './snow-cells.mjs'
 import {cell} from './cells.mjs'
 import {series,years,ranking,compare} from './years.mjs?v=5'
 import {summary,metrics,climateSeries} from './stat.mjs'
@@ -17,6 +18,7 @@ const q=new URLSearchParams(location.search)
 const metric=Object.hasOwn(metrics,q.get('parametr'))?q.get('parametr'):'rain'
 const [title,u,below,above,minTitle,maxTitle,chartTitle]=metrics[metric]
 const isRain=metric==='rain',temp=metric==='temp',mean=temp||metric==='wind'
+const snow=metric==='snow',source=snow?'ERA5-Land':'ERA5'
 const change=s=>s.percent==null?signed(s.diff)+' '+u:signed(s.percent)+'%'
 document.body.dataset.metric=metric
 document.title='Klimatysta · '+title+' w Polsce'
@@ -32,7 +34,7 @@ $('measure').textContent='Wynik ('+u+')'
 $('ref').textContent='Norma ('+u+')'
 $('mode').options[1].textContent=title+' ('+u+')'
 $('mode').options[2].textContent='Różnica ('+u+')'
-if(temp){
+if(temp||snow){
   $('mode').value='diff'
   $('mode').options[0].disabled=true
   $('mode').options[0].hidden=true
@@ -196,7 +198,7 @@ function renderComparison(){
     panel.append(row)
   }
   const note=document.createElement('p')
-  note.textContent='Różnica względem '+other.value+' r. wynosi '+signed(delta)+' '+u+(!temp&&b.actual?' ('+signed(100*delta/b.actual)+'%)':'')
+  note.textContent='Różnica względem '+other.value+' r. wynosi '+signed(delta)+' '+u+(!temp&&!snow&&b.actual?' ('+signed(100*delta/b.actual)+'%)':'')
   panel.append(note)
 }
 
@@ -225,7 +227,16 @@ function historyPanel(m){
     return b
   }))
   const scores=ranking(records,m)
+  if(snow&&m<0){
+    $('minTitle').textContent='Najmniej dni z pokrywą zimą'
+    $('maxTitle').textContent='Najwięcej dni z pokrywą zimą'
+    for(let i=scores.length-1;i>=0;i--)if(![11,0,1].includes(scores[i].month))scores.splice(i,1)
+  }else if(snow){
+    $('minTitle').textContent='Najmniej dni z pokrywą'
+    $('maxTitle').textContent='Najwięcej dni z pokrywą'
+  }
   for(const id of ['dryest','wettest']){
+    if(snow&&scores[0]?.amount===scores.at(-1)?.amount){$(id).textContent='Taki sam wynik we wszystkich pełnych okresach.';continue}
     if(id==='wettest')scores.reverse()
     $(id).replaceChildren(...scores.slice(0,5).map(({year:y,month,amount},i)=>{
       const b=document.createElement('button')
@@ -263,7 +274,7 @@ async function load(){
   $('status').textContent='Pobieram dane · '+locationName+'…'
   let data,values,climateData
   if(!isRain){
-    climateData=await climate(idx>=0?'p'+idx:cell(locationName).join('_'))
+    climateData=await climate(idx>=0?'p'+idx:snow?snowCell(locationName):cell(locationName).join('_'))
     data=climateData?.[2026]
     values=climateData
   }else if(idx>=0){
@@ -324,9 +335,13 @@ function show(m){
   $('delta').textContent=change(s)
   $('result').textContent=s.diff?(dry?below:above)+' niż zwykle':'Dokładnie w normie'
   $('amount').textContent=temp?'Średnia '+fmt(s.actual)+' °C · norma '+fmt(s.normal)+' °C':s.diff?(Math.abs(s.diff)<.05?'Poniżej 0,1':fmt(Math.abs(s.diff)))+' '+u+' '+(dry?'poniżej':'powyżej')+' normy':'Wynik równy średniej'
+  if(snow){
+    $('amount').textContent='Pokrywa ≥ 1 cm o 7:00 · '+fmt(s.actual)+' dni · norma '+fmt(s.normal)+' dni'
+    if(!s.actual&&!s.normal)$('result').textContent='Brak pokrywy śnieżnej, jak zwykle'
+  }
   $('observed').textContent=year+' · '+fmt(s.actual)+' '+u
   $('baseline').textContent='Norma '+fmt(s.normal)+' '+u
-  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.'+year+' włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):'ERA5 · '+(towns[locationName]?provinces[towns[locationName][2]]:'średnia obszarowa')+(metric==='sun'?' · szacunek godzin ze słońcem':'')+(year===2026?' · ok. 5 dni opóźnienia':''))
+  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.'+year+' włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):source+' · '+(towns[locationName]?provinces[towns[locationName][2]]:'średnia obszarowa')+(metric==='sun'?' · szacunek godzin ze słońcem':'')+(year===2026?' · ok. 5 dni opóźnienia':''))
   const all=months.map((_,i)=>summary(current,i))
   const extent=all.flatMap(a=>a?[a.actual,a.normal]:[])
   const floor=Math.min(0,...extent),max=Math.max(0,...extent)-floor||1
@@ -390,7 +405,7 @@ async function drawMap(){
     return
   }
   const s=values[0],mode=$('mode').value
-  $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+' · '+(isRain?'NOAA CPC':'ERA5')+' · średnia ważona powierzchnią'
+  $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+' · '+(isRain?'NOAA CPC':source)+' · średnia ważona powierzchnią'
   const vals=values.map(v=>v[mode])
   const low=Math.min(...vals),high=Math.max(...vals),limit=Math.max(.1,Math.abs(low),Math.abs(high))
   const total=mode==='actual'
@@ -402,7 +417,7 @@ async function drawMap(){
     const v=vals[i], [x,y,path]=shapes[i]
     const t=total?(v-low)/(high-low||1):Math.min(1,Math.abs(v)/(mode==='percent'?40:limit))
     const rgb=(total?[235,246,255]:[246,246,234]).map((c,k)=>Math.round(c+( (total||((v>=0)!==(temp||metric==='sun'))?[7,87,142]:[172,75,13])[k]-c)*t))
-    const label=(total?'':v>0?'+':'')+(mean?fmt(v):Math.round(v))+(mode==='percent'?'%':'')
+    const label=(total?'':v>0?'+':'')+(mean||snow?fmt(v):Math.round(v))+(mode==='percent'?'%':'')
     const title=provinces[i]+' · '+fmt(values[i].actual)+' '+u+' · '+change(values[i])
     return '<g role="button" aria-label="'+title+'" aria-pressed="'+(i===active)+'" tabindex="0" data-i="'+i+'"><title>'+title+'</title><path d="'+path+'" fill="rgb('+rgb+')"/><text style="font-size:'+(label.length>5?13:16)+'px" x="'+x+'" y="'+(y+6)+'" fill="'+(t>.66?'white':'#102e43')+'">'+label+'</text></g>'
   }).join('')

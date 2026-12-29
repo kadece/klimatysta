@@ -4,7 +4,8 @@ export const metrics={
   rain:['Opady','mm','Bardziej sucho','Wilgotniej','Najsuchsze','Najbardziej deszczowe','Suma opadów narastająco'],
   sun:['Usłonecznienie','h','Mniej słońca','Więcej słońca','Najmniej słoneczne','Najbardziej słoneczne','Godziny słońca narastająco'],
   wind:['Wiatr','km/h','Mniej wietrznie','Bardziej wietrznie','Najmniej wietrzne','Najbardziej wietrzne','Średnia prędkość wiatru od początku okresu'],
-  temp:['Temperatura','°C','Chłodniej','Cieplej','Najchłodniejsze','Najcieplejsze','Średnia temperatura od początku okresu']
+  temp:['Temperatura','°C','Chłodniej','Cieplej','Najchłodniejsze','Najcieplejsze','Średnia temperatura od początku okresu'],
+  snow:['Pokrywa śnieżna','dni','Mniej dni z pokrywą śnieżną','Więcej dni z pokrywą śnieżną','Najkrócej zaśnieżone','Najdłużej zaśnieżone','Dni z pokrywą śnieżną narastająco'],
 }
 export function climateSeries(metric,now,archive){
   if(!now||!archive||archive.length!==35)return null
@@ -18,14 +19,15 @@ export function climateSeries(metric,now,archive){
   return records
 }
 
+const cumulative=metric=>metric==='sun'||metric==='snow'
 function running(data,start,n){
   let sum=0,count=0
   const values=[0]
   for(let i=start;i<start+n;i++){
-    const weight=data.metric!=='sun'&&data.year%4===0&&i===58?2:1
+    const weight=!cumulative(data.metric)&&data.year%4===0&&i===58?2:1
     sum+=data.rain[i]*weight
     count+=weight
-    values.push(data.metric==='sun'?sum:sum/count)
+    values.push(cumulative(data.metric)?sum:sum/count)
   }
   return values
 }
@@ -46,6 +48,6 @@ export function summary(data,m){
   const values=running(data,start,n)
   const actual=values[n],normal=base[n],diff=Math.round((actual-normal)*1e8)/1e8
   const curve=values.map((v,i)=>[v,base[i]])
-  if(data.metric!=='sun')curve[0]=curve[1]
-  return {start,n,length,curve,actual,normal,diff,gaps:0,percent:data.metric==='temp'||!normal?null:100*diff/normal}
+  if(!cumulative(data.metric))curve[0]=curve[1]
+  return {start,n,length,curve,actual,normal,diff,gaps:0,percent:data.metric==='temp'||data.metric==='snow'||!normal?null:100*diff/normal}
 }

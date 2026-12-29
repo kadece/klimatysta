@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klimatysta · Pogoda w Polsce 1991–2026</title>
-<meta name="description" content="Sprawdź opady, temperaturę, usłonecznienie i wiatr w Twoim mieście w latach 1991–2026 na tle lat 1991–2020.">
+<meta name="description" content="Sprawdź opady, temperaturę, usłonecznienie, wiatr i pokrywę śnieżną w Twoim mieście w latach 1991–2026 na tle lat 1991–2020.">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 64x64">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
@@ -11,7 +11,7 @@
 <meta property="og:locale" content="pl_PL">
 <meta property="og:site_name" content="Klimatysta">
 <meta property="og:title" content="Klimatysta · Pogoda w Polsce 1991–2026">
-<meta property="og:description" content="Sprawdź, jak opady, temperatura, wiatr i usłonecznienie w Twoim mieście wypadają na tle normy z lat 1991–2020.">
+<meta property="og:description" content="Sprawdź, jak opady, temperatura, wiatr, usłonecznienie i pokrywa śnieżna w Twoim mieście wypadają na tle normy z lat 1991–2020.">
 <meta property="og:image" content="https://kadece.github.io/klimatysta/klimatysta.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -104,6 +104,9 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <div class="tag" id="place"></div><div id="delta"></div><h2 id="result"></h2><p id="amount"></p>
 <svg class="scene" viewBox="0 0 420 146" aria-hidden="true">
 <g id="cloud" fill="white"><path d="M260 56a23 23 0 010-46q12 0 19 7a34 34 0 0163 12a14 14 0 010 28Z"/><path stroke="#369ee5" stroke-width="4" stroke-linecap="round" d="M265 70l-6 12m29-12-6 12m29-12-6 12m29-12-6 12m-53 10-6 12m29-12-6 12"/></g>
+<g id="flakes" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none">
+<path id="flake" d="M310 15v64m-28-48 56 32m-56 0 56-32M299 22l11 9 11-9m-22 50 11-9 11 9m-38-29 13-4-3-13m34 42-3-13 13-4m-54 0 13 4-3 13m34-42-3 13 13 4"/>
+<use href="#flake" transform="translate(83 3) scale(.52)"/><use href="#flake" transform="translate(196 34) scale(.56)"/></g>
 <circle id="sun" cx="316" cy="61" r="44" fill="#ffb940"/>
 <path fill="currentColor" opacity=".17" d="M0 75Q67 44 179 90T420 62V146H0Z"/>
 <path fill="currentColor" opacity=".36" d="M0 116Q120 129 246 88T420 98V146H0Z"/>
@@ -132,14 +135,15 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Kliknij województwo na mapie lub w tabeli, żeby zobaczyć jego wykresy. <span id="mapInfo">Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</span></p>
 </section>
 <details id="metoda"><summary>Skąd pochodzą dane i jak liczymy normę?</summary>
+<p><b>Pokrywa śnieżna.</b> Liczymy dni, w których o 7 rano czasu polskiego leżał co najmniej 1 cm śniegu. Korzystamy z <a href="https://open-meteo.com/en/docs/historical-weather-api">ERA5-Land</a> (siatka ok. 11 km). Model może zawyżać grubość pokrywy. Dla miasta wybieramy najbliższy punkt siatki, a w razie braku danych pobliski punkt lądowy. Dla województwa sumujemy dzienne udziały powierzchni z pokrywą. Śnieg na połowie obszaru przez dwa dni daje średnio jeden dzień. Ranking w widoku rocznym obejmuje grudzień, styczeń i luty.</p>
 <p>Temperaturę na wysokości 2 m i prędkość wiatru na 10 m uśredniamy z godzin ERA5. Prędkość obliczamy z obu składowych wiatru przed uśrednieniem. Różnicę temperatur pokazujemy w °C. Średnie wojewódzkie dla tych parametrów i słońca ważymy powierzchnią przecięcia z siatką ERA5.</p>
 <p>Usłonecznienie jest szacunkiem godzin ze słońcem. Z godzinnego promieniowania bezpośredniego i wysokości Słońca szacujemy promieniowanie na powierzchnię prostopadłą do promieni. Gdy przekracza 120 W/m², doliczamy dzienną część godziny. Ta metoda nie rozróżnia krótkich przejaśnień w obrębie godziny.</p>
 <p><b>Opady.</b> Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
 <p>Granice według <a href="https://github.com/jusuff/PolandGeoJson">PolandGeoJson</a>. Katalog 1026 miast na podstawie <a href="https://github.com/jarekosm/polish-cities">polish-cities</a> (Jarosław Osmólski, GUS, © <a href="https://www.openstreetmap.org/copyright">autorzy OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>). <a href="https://github.com/kadece/klimatysta/blob/main/towns.mjs">Dostosowany zbiór miast</a>.</p>
 <p>Sumujemy opady deszczu i śniegu w przeliczeniu na wodę. Jeden milimetr to litr wody na metr kwadratowy. Dane miejskie ERA5 są oszacowaniem dla siatki o rozdzielczości około 25 km. Każde z 1026 miast przypisujemy do najbliższego punktu tej siatki. Sąsiednie miasta mogą mieć identyczny wynik. Doby liczymy według stałego czasu UTC+1. Lokalny deszczomierz może wskazać inną wartość.</p>
 <p>Porównujemy wynik z wybranego roku ze średnią wyników z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
-<p>Dla opadów i wiatru niebieski słupek oznacza wynik równy normie lub wyższy, pomarańczowy niższy. Dla temperatury i słońca kolory są odwrotne. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
-<footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
+<p>Dla opadów, pokrywy śnieżnej i wiatru niebieski słupek oznacza wynik równy normie lub wyższy, pomarańczowy niższy. Dla temperatury i słońca kolory są odwrotne. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
+<footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 i ERA5-Land / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
 <script type="module" src="app.mjs?v=5"></script>
 </html>

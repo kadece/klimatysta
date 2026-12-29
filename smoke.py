@@ -80,7 +80,7 @@ with sync_playwright() as pw:
             assert labels.first.bounding_box()['y'] == labels.last.bounding_box()['y'], width
         overflow=page.evaluate('''() => [...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth).slice(0,6).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])''')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,overflow)
-    for key,unit in [('sun','h'),('wind','km/h'),('temp','°C'),('rain','mm')]:
+    for key,unit in [('sun','h'),('wind','km/h'),('temp','°C'),('snow','dni'),('rain','mm')]:
         page.locator('#metrics a[data-key="'+key+'"]').click()
         expect(page.locator('#place')).to_contain_text('mazowieckie · Lipiec 2010')
         expect(page.locator('#observed')).to_contain_text(unit)
@@ -93,6 +93,10 @@ with sync_playwright() as pw:
         page.select_option('#year','2026')
         page.select_option('#period','0')
         expect(page.locator('#observed')).to_contain_text(unit)
+        if key=='snow':
+            expect(page.locator('#stamp')).to_contain_text('ERA5-Land')
+            expect(page.locator('#delta')).not_to_contain_text('%')
+            expect(page.locator('#amount')).to_contain_text('1 cm')
         if key=='temp':
             expect(page.locator('#delta')).not_to_contain_text('%')
             expect(page.locator('#place')).to_contain_text('Warszawa · Styczeń 2026')

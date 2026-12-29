@@ -38,3 +38,26 @@ test('wszystkie parametry dla 560 punktów i 16 województw',async()=>{
     }
   }
 })
+test('pokrywa śnieżna w dniach, z 29 lutego i bez procentów',()=>{
+  const data=climateSeries('snow',[100,0,100],Array.from({length:35},()=>Array(365).fill(0)))
+  data[2000].rain[58]=2
+  assert.equal(summary(data[2000],1).actual,2)
+  assert.equal(summary(data[2026],0).diff,2)
+  assert.equal(summary(data[2026],0).percent,null)
+  assert.equal(summary(data[2026],0).n,3)
+})
+test('dane o pokrywie śnieżnej dla wszystkich miast i regionów',async()=>{
+  const {snowCells}=await import('./snow-cells.mjs')
+  const {readFileSync}=await import('node:fs')
+  const read=k=>JSON.parse(readFileSync('climate/snow/'+k+'.json'))
+  const now=read('now')
+  const keys=snowCells.concat(Array.from({length:16},(_,i)=>'p'+i))
+  assert.equal(Object.keys(now).length,keys.length)
+  for(const key of keys){
+    assert.ok(now[key].length>=350)
+    const series=climateSeries('snow',now[key],read(key))
+    for(const d of Object.values(series)){
+      assert.ok(d.rain.every((x,i)=>x>=0&&x<=(i===58&&d.year%4===0?2:1)&&(key.startsWith('p')||Number.isInteger(x))))
+    }
+  }
+})

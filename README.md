@@ -1,6 +1,6 @@
 # Klimatysta
 
-Opady w 1026 miastach i 16 województwach w latach 1991–2026. Wybierz rok i okres. Link zachowuje wybór, np. `?miasto=Warszawa&miesiac=7`.
+Opady, usłonecznienie, wiatr, temperatura i pokrywa śnieżna w 1026 miastach i 16 województwach w latach 1991–2026. Wybierz rok i okres. Link zachowuje wybór, np. `?miasto=Warszawa&miesiac=7`.
 
 ## Dane
 
@@ -35,3 +35,9 @@ Zadanie „Archiwum opadów” buduje pliki za lata 1991–2025 w katalogu archi
 Parametr adresu `parametr` przyjmuje wartości rain, sun, wind i temp. Zadanie Klimat ERA5 pobiera co dzień o 09:45 UTC wycinki Open-Meteo dla Polski. W katalogach climate przechowujemy szeregi w setnych częściach godziny, km/h lub °C. Pliki punktów i regionów obejmują lata 1991–2025. Plik now.json obejmuje rok 2026. Pełne przeliczenie można uruchomić przez workflow_dispatch.
 
 Prędkość wyznaczamy z godzinnych składowych wektora wiatru na 10 m przed uśrednieniem. Temperaturę na 2 m oraz prędkość uśredniamy z równą wagą dób. W lutym przestępnym ostatnia pozycja zawiera średnią dni 28 i 29 i otrzymuje podwójną wagę. Norma to średnia wyników okresu z 30 lat. Usłonecznienie to szacunek na podstawie promieniowania bezpośredniego i geometrii Słońca. Dla każdej poprzedzającej godziny sprawdzamy, czy szacowane natężenie promieniowania bezpośredniego na powierzchnię prostopadłą do promieni przekracza 120 W/m². Zliczamy tylko czas powyżej horyzontu. Dane wojewódzkie nowych parametrów pochodzą z ERA5, ważone powierzchnią komórek w EPSG:3035.
+
+## Pokrywa śnieżna
+
+Widok `?parametr=snow` pokazuje liczbę dni z pokrywą o grubości co najmniej 1 cm o 07:00 w strefie Europe/Warsaw. Źródłem jest godzinne pole snow_depth (m) z [ERA5-Land w Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api). Model może zawyżać grubość śniegu. Miasta korzystają z 973 punktów siatki 0,1°. Brakujący punkt zastępujemy pobliskim punktem z pełnymi danymi. Dla województw sumujemy dzienne udziały powierzchni z pokrywą na obszarze z danymi. Wymagamy ponad 84% pokrycia. Wyniki w climate/snow są zapisane w setnych częściach dnia, 29 lutego łączymy z 28 lutego. Różnice pokazujemy w dniach.
+
+GitHub Actions sprawdza aktualizacje o 10:12 UTC. Uruchomienie ręczne przelicza historię. W widoku całego roku ranking dotyczy miesięcy zimowych (grudzień, styczeń i luty), natomiast główny wynik obejmuje cały wybrany okres.
