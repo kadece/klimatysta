@@ -14,3 +14,10 @@ body[data-metric=temp] .bar i.low,body[data-metric=temp] #trend .low i,body[data
  #metrics{display:grid;grid-template-columns:1fr 1fr}
  #metrics a{justify-content:center;padding:9px 5px;font-size:14px}
 }
+#trend .column{display:block;position:relative;width:100%;height:72%}
+#trend .column i{position:absolute;left:10%}
+.bar i{position:absolute;left:26%}
+.pairRow i{position:relative}
+body[data-metric=temp] :is(.column,.bar)::before{content:"";position:absolute;left:0;right:0;bottom:var(--zero);border-top:1px solid #728699}
+body[data-metric=temp] .pairRow span{position:relative}
+body[data-metric=temp] .pairRow span::after{content:"";position:absolute;top:-2px;bottom:-2px;left:var(--zero);border-left:1px solid #143f65}

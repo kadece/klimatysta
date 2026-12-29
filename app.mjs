@@ -192,12 +192,18 @@ function renderComparison(){
   for(const [y,s] of [[year,a],[+other.value,b]]){
     const row=document.createElement('div')
     row.className='pairRow'
-    row.innerHTML='<b>'+y+'</b><span><i style="width:'+100*(s.actual-floor)/peak+'%"></i></span><strong>'+fmt(s.actual)+' '+u+'</strong>'
+    row.innerHTML='<b>'+y+'</b><span style="--zero:'+-floor/peak*100+'%"><i style="'+barStyle(s.actual,floor,peak,true)+'"></i></span><strong>'+fmt(s.actual)+' '+u+'</strong>'
     panel.append(row)
   }
   const note=document.createElement('p')
   note.textContent='Różnica względem '+other.value+' r. wynosi '+signed(delta)+' '+u+(!temp&&b.actual?' ('+signed(100*delta/b.actual)+'%)':'')
   panel.append(note)
+}
+
+function barStyle(value,floor,span,horizontal=false){
+  const offset=(Math.min(0,value)-floor)/span*100
+  const length=Math.abs(value)/span*100
+  return (horizontal?'left':'bottom')+':'+offset+'%;'+(horizontal?'width':'height')+':'+length+'%'
 }
 
 function historyPanel(m){
@@ -212,7 +218,7 @@ function historyPanel(m){
     b.setAttribute('aria-pressed',y===year)
     b.title=y+' · '+fmt(s.actual)+' '+u+' · '+change(s)+(s.n<s.length?' · do '+day(s.start+s.n-1):'')+(s.gaps?' · pominięte dni: '+s.gaps:'')
     b.setAttribute('aria-label',b.title)
-    b.innerHTML='<i style="height:'+(s.actual-floor)/max*72+'%"></i><span>'+y+'</span>'
+    b.innerHTML='<b class="column" style="--zero:'+-floor/max*100+'%"><i style="'+barStyle(s.actual,floor,max)+'"></i></b><span>'+y+'</span>'
     b.onfocus=b.onmouseenter=()=>$('hint').textContent=b.title
     if(y===year)$('hint').textContent=b.title
     b.onclick=()=>selectYear(y,m,true)
@@ -330,8 +336,8 @@ function show(m){
     b.setAttribute('aria-pressed',i===m)
     b.title=months[i]+(a?' · '+fmt(a.actual)+' '+u+' / norma '+fmt(a.normal)+' '+u+(a.n<a.length?' (do '+day(a.start+a.n-1)+')':''):' · brak danych')
     b.setAttribute('aria-label',b.title)
-    b.innerHTML=short(i)+(a&&(a.n<a.length||a.gaps)?'*':'')+'<span class="bar">'+(a?
-      '<i class="'+(a.diff<0?'low':'')+'" style="height:'+(a.actual-floor)/max*100+'%"></i><em style="bottom:'+(a.normal-floor)/max*100+'%"></em>':'')+'</span><small>'+(a?fmt(a.actual):'—')+'</small>'
+    b.innerHTML=short(i)+(a&&(a.n<a.length||a.gaps)?'*':'')+'<span class="bar" style="--zero:'+-floor/max*100+'%">'+(a?
+      '<i class="'+(a.diff<0?'low':'')+'" style="'+barStyle(a.actual,floor,max)+'"></i><em style="bottom:'+(a.normal-floor)/max*100+'%"></em>':'')+'</span><small>'+(a?fmt(a.actual):'—')+'</small>'
     b.onclick=()=>{show(i);$('months').children[i].focus({preventScroll:true})}
     return b
   }))
@@ -352,13 +358,14 @@ function plot(s){
     const v=floor+i*top/4
     html+=label(39,y(v)+4,Number(v.toFixed(2)).toLocaleString('pl'),'end')+'<path d="M48 '+y(v)+'h'+w+'" stroke="#dce6ee"/>'
   }
+  if(floor<0)html+='<path d="M48 '+y(0)+'h'+w+'" stroke="#52697b" stroke-dasharray="3 3"/>'
   const count=Math.min(s.n,Math.max(2,Math.floor(w/64)))
   for(let i=0;i<count;i++){
     const j=Math.round(1+i*(s.n-1)/(count-1))
     html+=label(x(j),197,day(s.start+j-1),i===count-1?'end':'middle')
   }
   const path=k=>'M'+s.curve.map((pair,i)=>x(i)+','+y(pair[k])).join(' L')
-  html+='<path d="'+path(0)+' V174 H48Z" fill="url(#fade)"/><path d="'+path(1)+'" stroke="#71859a" stroke-dasharray="5 5" stroke-width="2" fill="none"/><path d="'+path(0)+'" stroke="#097bd5" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="'+x(s.n)+'" cy="'+y(s.actual)+'" r="4" fill="#097bd5"/>'
+  html+='<path d="'+path(0)+' V'+y(0)+' H48Z" fill="url(#fade)"/><path d="'+path(1)+'" stroke="#71859a" stroke-dasharray="5 5" stroke-width="2" fill="none"/><path d="'+path(0)+'" stroke="#097bd5" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="'+x(s.n)+'" cy="'+y(s.actual)+'" r="4" fill="#097bd5"/>'
   svg.innerHTML=html
 }
 async function drawMap(){

@@ -93,7 +93,16 @@ with sync_playwright() as pw:
         page.select_option('#year','2026')
         page.select_option('#period','0')
         expect(page.locator('#observed')).to_contain_text(unit)
-        if key=='temp':expect(page.locator('#delta')).not_to_contain_text('%')
+        if key=='temp':
+            expect(page.locator('#delta')).not_to_contain_text('%')
+            expect(page.locator('#place')).to_contain_text('Warszawa · Styczeń 2026')
+            bars=page.locator('#trend .column').evaluate_all('''columns => columns.map(c=>{
+                const i=c.querySelector("i")
+                const zero=parseFloat(c.style.getPropertyValue("--zero"))
+                return [parseFloat(i.style.bottom)-zero,parseFloat(i.style.height)]
+            })''')
+            assert any(offset < -1 for offset,height in bars)
+            assert all(abs(offset)<.01 or abs(offset+height)<.01 for offset,height in bars)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),key
         page.select_option('#year','2010')
         page.select_option('#period','6')
