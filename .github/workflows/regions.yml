@@ -6,18 +6,72 @@ on:
   push:
     paths: ['regions.py','borders.json','.github/workflows/regions.yml']
 permissions:
-  contents: write
-concurrency: rain
+  contents: read
+concurrency: regions
 jobs:
-  regions:
+  current:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 8
+    outputs:
+      history: ${{ steps.check.outputs.history }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: check
+        run: |
+          if [ ! -s regions.json ]; then echo "history=yes" >> "$GITHUB_OUTPUT"; fi
+      - run: pip install numpy shapely pyproj netCDF4 requests
+      - run: python regions.py 2026 2026
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-2026
+          path: daily/
+          retention-days: 1
+  history:
+    needs: current
+    if: needs.current.outputs.history == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        start: [1991, 1996, 2001, 2006, 2011, 2016]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json','regions.py') }}-${{ matrix.start }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cpc-${{ hashFiles('borders.json','regions.py') }}-${{ matrix.start }}-
+      - run: pip install numpy shapely pyproj netCDF4 requests
+      - run: python regions.py ${{ matrix.start }} $((${{ matrix.start }} + 4))
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('daily/*.npy') != ''
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json','regions.py') }}-${{ matrix.start }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-${{ matrix.start }}
+          path: daily/
+          retention-days: 1
+  regions:
+    needs: [current, history]
+    if: always() && needs.current.result == 'success' && (needs.history.result == 'success' || needs.history.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: daily-*
+          merge-multiple: true
+          path: daily/
       - run: pip install numpy shapely pyproj netCDF4 requests
-      - run: python regions.py
+      - run: python regions.py build
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

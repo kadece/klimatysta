@@ -1,7 +1,7 @@
 """Area-weighted daily estimates over Polish voivodeships, NOAA CPC Unified."""
-import json, calendar, time, datetime as dt
+import sys, json, calendar, time, datetime as dt
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import requests
 from netCDF4 import Dataset, num2date
@@ -30,11 +30,11 @@ def download(year):
     filename=f'precip.{year}.nc'
     for attempt in range(4):
         try:
-            if attempt<3:
+            if attempt in (0,2):
                 response=requests.get('https://psl.noaa.gov/thredds/ncss/grid/Datasets/cpc_global_precip/'+filename,
-                    params=dict(var='precip',north=56,south=48,west=13,east=25,time='all',accept='netcdf'),timeout=55)
+                    params=dict(var='precip',north=56,south=48,west=13,east=25,time='all',accept='netcdf'),timeout=(7,15))
             else:
-                response=requests.get('https://downloads.psl.noaa.gov/Datasets/cpc_global_precip/'+filename,timeout=100)
+                response=requests.get('https://downloads.psl.noaa.gov/Datasets/cpc_global_precip/'+filename,timeout=(12,60))
             response.raise_for_status()
             if response.content[:3] not in (b'CDF',b'\x89HD'):
                 raise ValueError(response.content[:150])
@@ -74,13 +74,33 @@ def reduce_year(year,content):
             result=np.delete(result,59,axis=0)
     return result.T
 
-rain=reduce_year(2026,download(2026))
-if old and list(old)==list(borders):
-    assert rain.shape[1]>=len(next(iter(old.values()))['rain'])
-    norm=np.array([v['norm'] for v in old.values()])
-else:
-    years=range(1991,2021)
-    with ThreadPoolExecutor(3) as pool:
-        norm=sum(reduce_year(y,content) for y,content in zip(years,pool.map(download,years)))*10
-data={name:dict(rain=rain[i].round(5).tolist(),norm=norm[i].round(5).tolist()) for i,name in enumerate(borders)}
-output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n')
+cache=Path('daily')
+cache.mkdir(exist_ok=True)
+def prepare(year):
+    f=cache/f'{year}.npy'
+    if year==2026 or not f.exists():
+        values=reduce_year(year,download(year))
+        np.save(f,values)
+
+def build():
+    rain=np.load(cache/'2026.npy')
+    if old and list(old)==list(borders):
+        assert rain.shape[1]>=len(next(iter(old.values()))['rain'])
+        norm=np.array([v['norm'] for v in old.values()])
+    else:
+        norm=sum(np.load(cache/f'{y}.npy') for y in range(1991,2021))*10
+    assert norm.shape==(16,365) and rain.shape[0]==16
+    data={name:dict(rain=rain[i].round(5).tolist(),norm=norm[i].round(5).tolist()) for i,name in enumerate(borders)}
+    output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n')
+
+if __name__=='__main__':
+    if len(sys.argv)==3:
+        for year in range(int(sys.argv[1]),int(sys.argv[2])+1):
+            prepare(year)
+    else:
+        if len(sys.argv)==1:
+            prepare(2026)
+            if not old:
+                for year in range(1991,2021):
+                    prepare(year)
+        build()
