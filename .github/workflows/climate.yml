@@ -1,0 +1,14 @@
+name: Klimat ERA5
+on:
+  workflow_dispatch:
+  push:
+    paths: ['climate.py','.github/workflows/climate.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests
+      - run: python -u climate.py
