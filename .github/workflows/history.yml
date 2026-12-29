@@ -1,0 +1,90 @@
+name: Archiwum opadów
+on:
+  workflow_dispatch:
+  push:
+    paths: ['history.py','regional_history.py','.github/workflows/history.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [cities, regions]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests shapely pyproj netCDF4
+      - if: matrix.source == 'cities'
+        uses: actions/cache/restore@v4
+        with:
+          path: parts/
+          key: archive-era5-v1
+          restore-keys: era5-pl-v1-
+      - if: matrix.source == 'cities'
+        run: node coordinates.mjs > points.json && python -u history.py
+      - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json') }}-1991-
+          restore-keys: cpc-${{ hashFiles('borders.json') }}-1991-
+      - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json') }}-1996-
+          restore-keys: cpc-${{ hashFiles('borders.json') }}-1996-
+      - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json') }}-2001-
+          restore-keys: cpc-${{ hashFiles('borders.json') }}-2001-
+      - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json') }}-2006-
+          restore-keys: cpc-${{ hashFiles('borders.json') }}-2006-
+      - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json') }}-2011-
+          restore-keys: cpc-${{ hashFiles('borders.json') }}-2011-
+      - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-${{ hashFiles('borders.json') }}-2016-
+          restore-keys: cpc-${{ hashFiles('borders.json') }}-2016-
+      - if: matrix.source == 'regions'
+        run: python -u regional_history.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.source }}
+          path: archive/
+          retention-days: 2
+  publish:
+    needs: archive
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          merge-multiple: true
+          path: archive/
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add archive
+          git diff --cached --quiet && exit 0
+          git commit -m 'Dodaj dobowe szeregi opadów 1991–2025'
+          git pull --rebase origin main
+          git push origin HEAD:main
