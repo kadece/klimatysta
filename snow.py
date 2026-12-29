@@ -6,10 +6,115 @@ def listing(prefix):
     r.raise_for_status()
     root=ET.fromstring(r.content)
     return [k.text.split('data/')[1] for k in root.findall('.//{*}Prefix')+root.findall('.//{*}Key')]
-for p in listing(''):
-    if 'era5' in p and p.endswith('/'):
-        print(p,flush=True)
-        for q in listing(p):
-            if 'snow' in q and q.endswith('/'):
-                keys=listing(q)
-                print(q,len(keys),keys[:2],keys[-4:],flush=True)
+from datetime import date,timedelta,datetime,timezone
+from zoneinfo import ZoneInfo
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from snow_geometry import weights
+import numpy as np,sys,json,time,calendar
+import fsspec
+from omfiles import OmFileReader
+
+prefix='copernicus_era5_land/snow_depth/'
+folder=Path('climate/snow')
+folder.mkdir(exist_ok=True,parents=True)
+cache=Path('snow-cache')
+cache.mkdir(exist_ok=True)
+zone=ZoneInfo('Europe/Warsaw')
+def morning(d):
+    return int(datetime(d.year,d.month,d.day,7,tzinfo=zone).astimezone(timezone.utc).hour)
+def chunk(d):return (d-date(1970,1,1)).days//21
+def read(key):
+    yearly=key.startswith('year')
+    first=date(int(key[5:]),1,1) if yearly else date(1970,1,1)+timedelta(days=int(key[6:])*21)
+    n=365+calendar.isleap(first.year) if yearly else 21
+    hours=[24*i+morning(first+timedelta(days=i)) for i in range(n)]
+    backend=fsspec.open(bucket+'/data/'+prefix+key+'.om',skip_instance_cache=True)
+    get=backend.fs.cat_file
+    size=backend.fs.size(backend.path)
+    spans=[]
+    def cached(path,start,end):
+        for offset,buf in reversed(spans):
+            if offset<=start and end<=offset+len(buf):
+                return buf[start-offset:end-offset]
+        length=393216 if yearly else 49152
+        buf=get(path,start=start,end=min(size,max(end,start+length)))
+        spans.append((start,buf))
+        return buf[:end-start]
+    backend.fs.cat_file=cached
+    with OmFileReader(backend) as f:
+        print(key,f.shape,flush=True)
+        assert f.shape[-1]==n*24
+        if len(f.shape)==2:
+            assert f.shape[0]==1801*3600
+            return np.stack([f[3600*y+1940:3600*y+2046,:][:,hours] for y in range(1390,1451)])
+        assert f.shape[:2]==(1801,3600)
+        return np.concatenate([f[y:min(y+4,1451),1940:2046,:][:,:,hours] for y in range(1390,1451,4)])
+def fetch(key):
+    path=cache/(key+'.npy')
+    if path.exists():return
+    for attempt in range(4):
+        try:
+            a=read(key)
+            print(key,a.shape,np.isfinite(a).sum(),np.nanmax(a),flush=True)
+            np.save(path,a)
+            return
+        except Exception as e:
+            print(key,str(e)[:200],flush=True)
+            if attempt==3:raise
+            time.sleep(3*(attempt+1))
+def load(key):return np.load(cache/(key+'.npy'))
+def write(path,data):path.write_text(json.dumps(data,separators=(',',':'),allow_nan=False)+'\n')
+
+init=not (folder/'p0.json').exists() or '--rebuild' in sys.argv
+end=min(chunk(date(2026,12,31)),max(int(k.split('chunk_')[1].split('.')[0]) for k in listing(prefix) if 'chunk_' in k))
+keys=['chunk_'+str(i) for i in range(chunk(date(2023 if init else 2026,1,1)),end+1)]
+for k in keys[-2:]:(cache/(k+'.npy')).unlink(missing_ok=True)
+if init:keys+=['year_'+str(y) for y in range(1991,2023)]
+fetch('chunk_974')
+if init:fetch('year_1991')
+with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,keys))
+points=json.load(open('snow-points.json'))
+ids=points+['p'+str(i) for i in range(16)]
+w=weights(10)
+ys,xs=np.array([list(map(int,p.split('_'))) for p in points]).T
+def calculate(year):
+    if year<2023:a=load('year_'+str(year))
+    else:
+        start=date(year,1,1)
+        offset=(start-date(1970,1,1)).days%21
+        a=np.concatenate([load('chunk_'+str(i)) for i in range(chunk(start),min(chunk(date(year,12,31)),end)+1)],axis=2)[:,:,offset:offset+365+calendar.isleap(year)]
+    usable=np.isfinite(a).mean(axis=(0,1))>.85
+    n=int(usable.sum())
+    print(year,n,a.shape,np.nanmax(a),flush=True)
+    assert usable[:n].all() and not usable[n:].any()
+    if year<2026:assert n==365+calendar.isleap(year)
+    else:assert n>=350
+    a=a[:,:,:n]
+    valid=np.isfinite(a)
+    assert np.nanmin(a)>=0 and np.nanmax(a)<20
+    snow=(a>=.009999).astype(float)
+    cover=w@valid.reshape(-1,n)
+    assert cover.min()>.84,cover.min()
+    region=(w@snow.reshape(-1,n))/cover
+    city=snow[ys-490,xs-140]
+    for i in np.flatnonzero(~valid[ys-490,xs-140].all(axis=1)):
+        y,x=ys[i]-490,xs[i]-140
+        yy,xx=np.where(valid.all(axis=2))
+        dist=(yy-y)**2+((xx-x)*np.cos(np.radians(ys[i]/10)))**2
+        j=np.argmin(dist)
+        assert dist[j]<=5,points[i]
+        city[i]=snow[yy[j],xx[j]]
+    matrix=np.vstack([city,region])
+    if calendar.isleap(year):
+        matrix[:,58]+=matrix[:,59]
+        matrix=np.delete(matrix,59,axis=1)
+    print(year,'Warszawa',matrix[ids.index('522_210')].sum(),'regions',matrix[-16:].sum(axis=1).round(1),flush=True)
+    return np.rint(matrix*100).astype(int)
+if init:
+    past=np.stack([calculate(y) for y in range(1991,2026)],axis=1)
+    for i,key in enumerate(ids):write(folder/(key+'.json'),past[i].tolist())
+now=calculate(2026)
+latest=folder/'now.json'
+if latest.exists():assert now.shape[1]>=len(next(iter(json.loads(latest.read_text()).values())))
+write(latest,dict(zip(ids,now.tolist())))

@@ -1,14 +1,34 @@
 name: Pokrywa śnieżna
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "12 10 * * *"
   push:
-    paths: ['snow.py','.github/workflows/snow.yml']
+    paths: ['snow.py','snow_geometry.py','snow-cells.mjs','.github/workflows/snow.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   snow:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests netCDF4 shapely pyproj
-      - run: python -u snow.py
+      - uses: actions/cache@v4
+        with:
+          path: snow-cache/
+          key: snow-${{ github.run_id }}
+          restore-keys: snow-
+          save-always: true
+      - run: |
+          node --input-type=module -e 'import {snowCells} from "./snow-cells.mjs";console.log(JSON.stringify(snowCells))' > snow-points.json
+          python -u snow.py ${{ github.event_name == 'schedule' && '--daily' || '--rebuild' }}
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add climate/snow
+          git diff --cached --quiet && exit 0
+          git commit -qm 'Zaktualizuj pokrywę śnieżną ERA5-Land'
+          git pull --rebase origin main
+          git push origin HEAD:main
