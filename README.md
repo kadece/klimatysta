@@ -24,16 +24,9 @@ Granice pochodzą z [PolandGeoJson](https://github.com/jusuff/PolandGeoJson), do
 
 Średnie wojewódzkie wylicza codziennie o 07:37 UTC skrypt regions.py. Wykorzystuje dobowe sumy NOAA CPC Unified dostarczone przez [NOAA PSL, Boulder, Colorado, USA](https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html). Wyznacza przecięcia komórek 0,5° z województwami i ich powierzchnie w EPSG:3035. Dla każdej doby normalizuje wagi względem powierzchni z danymi. Gdy pokrycie spada do 84% lub niżej, odrzucamy aktualizację za 2026 r. W historii obliczamy średnie dobowe z lat o wystarczającym pokryciu (co najmniej 25 z 30). Pole years przechowuje ich liczbę. Pole norm dla regionów to średnia dobowa w mm pomnożona przez 300. W latach przestępnych 28 i 29 lutego stanowią jedną łączną obserwację. Wyniki regionalne i miejskie mają osobne daty końcowe, rozdzielczości i definicje doby. Porównania do normy zawsze korzystają z jednego źródła.
 
-## Kolejne etapy
-
-1. Usłonecznienie – suma godzin ze słońcem na tle normy.
-2. Wiatr – średnia prędkość wiatru na wysokości 10 m.
-3. Temperatura – średnia temperatura powietrza na wysokości 2 m i odchylenie w °C.
-4. Śnieg – do rozważenia po wdrożeniu trzech poprzednich modułów.
-
 ## Archiwum
 
-Parametr adresu `rok` ustawia rok dla wykresów i mapy. Opcjonalny `porownaj` dotyczy tylko osobnej ramki, która zestawia opady za wspólne dni obu lat. W rankingu uwzględniamy pełne miesiące według sumy w mm. Wykres wieloletni wyróżnia niepełne okresy ukośnym wzorem.
+Parametr adresu `rok` ustawia rok dla wykresów i mapy. Opcjonalny `porownaj` dotyczy tylko osobnej ramki, która zestawia wartości wybranego parametru za wspólne dni obu lat. W rankingu uwzględniamy pełne miesiące według sumy opadów, sumy godzin ze słońcem, średniej temperatury lub średniej prędkości wiatru. Wykres wieloletni wyróżnia niepełne okresy ukośnym wzorem.
 
 Zadanie „Archiwum opadów” buduje pliki za lata 1991–2025 w katalogu archive. Indeks roku to rok minus 1991. Dane miejskie zapisujemy w dziesiątych częściach mm, a regionalne w mm. W latach przestępnych 29 lutego wchodzi do sumy 28 lutego. Braki NOAA zapisujemy jako null. W aktualizacji dziennej zmieniają się wyłącznie szeregi 2026.
 
@@ -41,4 +34,4 @@ Zadanie „Archiwum opadów” buduje pliki za lata 1991–2025 w katalogu archi
 
 Parametr adresu `parametr` przyjmuje wartości rain, sun, wind i temp. Zadanie Klimat ERA5 pobiera co dzień o 09:45 UTC wycinki Open-Meteo dla Polski. W katalogach climate przechowujemy szeregi w setnych częściach godziny, km/h lub °C. Pliki punktów i regionów obejmują lata 1991–2025. Plik now.json obejmuje rok 2026. Pełne przeliczenie można uruchomić przez workflow_dispatch.
 
-Prędkość wyznaczamy z godzinnych składowych wektora wiatru na 10 m przed uśrednieniem. Temperaturę na 2 m oraz prędkość uśredniamy z równą wagą dób. W lutym przestępnym ostatnia pozycja zawiera średnią dni 28 i 29 i otrzymuje podwójną wagę. Norma to średnia wyników okresu z 30 lat. Usłonecznienie to szacunek na podstawie promieniowania bezpośredniego i geometrii Słońca. Dane wojewódzkie nowych parametrów pochodzą z ERA5, ważone powierzchnią komórek w EPSG:3035.
+Prędkość wyznaczamy z godzinnych składowych wektora wiatru na 10 m przed uśrednieniem. Temperaturę na 2 m oraz prędkość uśredniamy z równą wagą dób. W lutym przestępnym ostatnia pozycja zawiera średnią dni 28 i 29 i otrzymuje podwójną wagę. Norma to średnia wyników okresu z 30 lat. Usłonecznienie to szacunek na podstawie promieniowania bezpośredniego i geometrii Słońca. Dla każdej poprzedzającej godziny sprawdzamy, czy szacowane natężenie promieniowania bezpośredniego na powierzchnię prostopadłą do promieni przekracza 120 W/m². Zliczamy tylko czas powyżej horyzontu. Dane wojewódzkie nowych parametrów pochodzą z ERA5, ważone powierzchnią komórek w EPSG:3035.

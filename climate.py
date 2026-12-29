@@ -51,7 +51,8 @@ def sunshine(a,year):
     lon=(14+np.arange(42)/4)[None,:,None]
     for start in range(0,a.shape[2],24*15):
         block=a[:,:,start:start+24*15]
-        hour=np.arange(start,start+block.shape[2])-1
+        # First timestamp is 23 UTC. Radiation covers the preceding hour.
+        hour=np.arange(start,start+block.shape[2])-2
         g=2*np.pi*(hour/24-.5)/(365+calendar.isleap(year))
         eq=229.18*(.000075+.001868*np.cos(g)-.032077*np.sin(g)-.014615*np.cos(2*g)-.040849*np.sin(2*g))
         dec=.006918-.399912*np.cos(g)+.070257*np.sin(g)-.006758*np.cos(2*g)+.000907*np.sin(2*g)-.002697*np.cos(3*g)+.00148*np.sin(3*g)

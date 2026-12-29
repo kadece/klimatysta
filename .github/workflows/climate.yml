@@ -31,10 +31,11 @@ jobs:
         with:
           path: source/
           key: meteo-${{ matrix.metric }}-${{ github.run_id }}
+      - run: mkdir output && mv climate/${{ matrix.metric }} output/
       - uses: actions/upload-artifact@v4
         with:
           name: climate-${{ matrix.metric }}
-          path: climate/
+          path: output/
           retention-days: 2
   publish:
     needs: calculate
