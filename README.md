@@ -16,7 +16,7 @@ GitHub Actions sprawdza dane codziennie o 09:21 UTC. Normy liczone są przy pier
 
 ## Miasta i regiony
 
-Katalog obejmuje 1026 miast. Wpisz początek nazwy (także bez polskich znaków) lub wybierz województwo na mapie. 18 stolic województw ma wspólny plik aktualizowany przez Actions. Dla pozostałych miast przeglądarka odpytuje Open-Meteo przy wyborze, zachowuje normy i odświeża dane po zmianie dnia. Wymaga to dostępu do sieci i podlega limitom publicznego API.
+Katalog obejmuje 1026 miast. Wpisz początek nazwy (także bez polskich znaków) lub wybierz województwo na mapie. GitHub Actions aktualizuje codziennie wspólny plik dla 18 stolic województw i Łomży. Dla pozostałych miast przeglądarka odpytuje Open-Meteo przy wyborze, zachowuje normy i odświeża dane po zmianie dnia. Wymaga to dostępu do sieci i podlega limitom publicznego API.
 
 Katalog towns.mjs jest adaptacją [polish-cities 2026.0.2](https://github.com/jarekosm/polish-cities) Jarosława Osmólskiego, GUS i © [autorzy OpenStreetMap](https://www.openstreetmap.org/copyright), udostępnioną na [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Nazwy powtarzające się rozróżnia województwo. Dla 18 stolic zachowujemy dotychczasowe współrzędne.
 
