@@ -31,3 +31,17 @@ test('niepełna doba na końcu i luka wewnątrz serii',async t=>{
   values[5]=null
   await assert.rejects(refresh('Warszawa',{norm}))
 })
+test('ważone opady bez dziennego zaokrąglania',()=>{
+  const result=summary({rain:Array(31).fill(.04),norm:Array(365).fill(24),regional:true},0)
+  assert.ok(Math.abs(result.actual-1.24)<1e-8)
+  assert.ok(Math.abs(result.percent+50)<1e-8)
+})
+test('katalog oraz granice w kolejności TERC',async()=>{
+  const {towns,provinces}=await import('./towns.mjs')
+  const {shapes}=await import('./shapes.mjs')
+  const {readFileSync}=await import('node:fs')
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync('borders.json'))),provinces)
+  assert.equal(shapes.length,16)
+  assert.equal(Object.keys(towns).length,1026)
+  for(const [lat,lon,index] of Object.values(towns))assert.ok(lat>=49 && lat<55 && lon>14 && lon<24.2 && provinces[index])
+})

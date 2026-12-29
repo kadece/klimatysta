@@ -1,0 +1,31 @@
+.filters{align-items:flex-start}
+.search{width:274px;position:relative}
+#city{font:600 16px system-ui;color:#122d42;padding:12px 10px 12px 14px;border:1px solid #cfdce5;background:white;border-radius:12px;margin-top:6px;display:block;width:100%}
+#matches{position:absolute;top:104%;width:max(100%,290px);background:white;z-index:3;max-height:300px;overflow:auto;box-shadow:0 12px 36px #14395d28;border-radius:12px;border:1px solid #cfdce5;padding:6px}
+#matches button{width:100%;text-align:left;padding:7px 12px;font-size:15px}
+#matches small{display:block;font-weight:400}
+#matches button:focus{background:#edf6ff}
+#atlas{scroll-margin:16px}
+#atlas h2{font-size:25px;letter-spacing:-.04em}
+#atlas .row{margin-bottom:20px}
+.mapgrid{display:grid;grid-template-columns:55% 1fr;gap:3%;align-items:center}
+#map{display:block;width:100%;max-height:555px}
+#map g{cursor:pointer;outline:none}
+#map path{stroke:white;stroke-width:2;stroke-linejoin:round;fill-rule:evenodd}
+#map g:hover path,#map g:focus path,#map g[aria-pressed=true] path{stroke:#112e46;stroke-width:4}
+#map text{pointer-events:none;font:bold 16px system-ui;text-anchor:middle;letter-spacing:-.5px}
+#list{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+#list th{font-weight:500;color:#51697b;font-size:12px}
+#list td{border-bottom:1px solid #e8eef3;padding:6px 2px}
+#list button{padding:0;text-align:left;border:none;background:none;font-weight:500}
+#list :is(td,th):first-child{text-align:left}
+#list tr:has(button):hover,#list tr.active{background:#edf6ff}
+#list tr.active button{font-weight:800}
+#list td:last-child{font-weight:700}
+.scale{display:flex;justify-content:center;align-items:center;gap:9px;font-size:12px;margin:12px auto;color:#415a6c}
+.scale i{display:block;width:28%;height:9px;border-radius:6px;background:linear-gradient(90deg,#ac4b0d,#f9c778,#f3f5ec,#85c8f7,#07578e)}
+#atlas>p{margin-top:16px}
+#mode{font-size:14px;padding:8px 12px;margin:0}
+#jump{margin-left:auto}
+@media(max-width:850px){.mapgrid{display:block}.search{width:55%}.filters label:last-child{width:43%}.scale{margin-bottom:24px}}
+@media(max-width:560px){#jump{font-size:13px}nav a:last-child{display:none}#list,#list button{font-size:12px}#list td{padding:8px 0}#list th{font-size:11px}#map text{font-size:18px}.intro{gap:15px}}

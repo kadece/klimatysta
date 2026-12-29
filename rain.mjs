@@ -49,7 +49,7 @@ export async function refresh(city,old={}) {
     throw Error('Niepełne dane za 2026')
   return {norm,rain,checked:today()}
 }
-export function summary({rain,norm},m){
+export function summary({rain,norm,regional},m){
   const start = m<0 ? 0 : (Date.UTC(2026,m,1)-Date.UTC(2026,0,1))/86400000
   const length = m<0 ? 365 : days(m)
   const n = Math.min(length,rain.length-start)
@@ -57,7 +57,7 @@ export function summary({rain,norm},m){
   let sum=0,base=0
   const curve=[[0,0]]
   for(let i=start;i<start+n;i++){
-    sum+=Math.round(rain[i]*10)
+    sum+=regional ? rain[i]*10 : Math.round(rain[i]*10)
     base+=norm[i]
     curve.push([sum/10,base/300])
   }
