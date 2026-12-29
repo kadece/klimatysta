@@ -1,0 +1,14 @@
+name: Siatka ERA5
+on:
+  workflow_dispatch:
+  push:
+    paths: ['grid.py','.github/workflows/grid.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install omfiles numpy fsspec aiohttp requests
+      - run: python -u grid.py
