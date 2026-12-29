@@ -86,7 +86,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </style>
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="years.css?v=5">
-<link rel="stylesheet" href="metric.css">
+<link rel="stylesheet" href="metric.css?v=6">
 <header><nav><b><img src="favicon.svg" alt="" width="39" height="39">Klimatysta</b><a id="jump" href="#atlas">Mapa Polski ↓</a><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
 <main>
 <div role="navigation" aria-label="Parametr pogodowy" id="metrics"></div>
@@ -101,7 +101,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </section>
 <div class="grid">
 <article id="card" aria-live="polite">
-<div class="tag" id="place"></div><div id="delta"></div><h2 id="result"></h2><p id="amount"></p>
+<div class="tag" id="place"></div><div id="delta"></div><h2 id="result"></h2><div id="gauge" hidden></div><p id="amount"></p>
 <svg class="scene" viewBox="0 0 420 146" aria-hidden="true">
 <g id="cloud" fill="white"><path d="M260 56a23 23 0 010-46q12 0 19 7a34 34 0 0163 12a14 14 0 010 28Z"/><path stroke="#369ee5" stroke-width="4" stroke-linecap="round" d="M265 70l-6 12m29-12-6 12m29-12-6 12m29-12-6 12m-53 10-6 12m29-12-6 12"/></g>
 <g id="flakes" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none">
@@ -142,8 +142,10 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Granice według <a href="https://github.com/jusuff/PolandGeoJson">PolandGeoJson</a>. Katalog 1026 miast na podstawie <a href="https://github.com/jarekosm/polish-cities">polish-cities</a> (Jarosław Osmólski, GUS, © <a href="https://www.openstreetmap.org/copyright">autorzy OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>). <a href="https://github.com/kadece/klimatysta/blob/main/towns.mjs">Dostosowany zbiór miast</a>.</p>
 <p>Sumujemy opady deszczu i śniegu w przeliczeniu na wodę. Jeden milimetr to litr wody na metr kwadratowy. Dane miejskie ERA5 są oszacowaniem dla siatki o rozdzielczości około 25 km. Każde z 1026 miast przypisujemy do najbliższego punktu tej siatki. Sąsiednie miasta mogą mieć identyczny wynik. Doby liczymy według stałego czasu UTC+1. Lokalny deszczomierz może wskazać inną wartość.</p>
 <p>Porównujemy wynik z wybranego roku ze średnią wyników z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
-<p>Dla opadów, pokrywy śnieżnej i wiatru niebieski słupek oznacza wynik równy normie lub wyższy, pomarańczowy niższy. Dla temperatury i słońca kolory są odwrotne. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
+<p><b>Pięć stopni skali.</b> Dla tego samego miejsca i okresu obliczamy odchylenie standardowe z 30 wyników z lat 1991–2020. To miara tego, jak bardzo wyniki różnią się między latami. Przy niepełnym okresie uwzględniamy ten sam zakres dni. W regionalnych danych opadowych brakującą wartość historyczną przy obliczaniu rozrzutu zastępujemy normą dobową.</p>
+<p>Różnica do 0,5 odchylenia włącznie oznacza „wokół normy”. Powyżej 0,5 i poniżej 1,5 wynik jest niższy lub wyższy, a od 1,5 dużo niższy lub dużo wyższy. Gdy wszystkie lata odniesienia mają identyczny wynik, tylko ta wartość jest w środku skali. To umowne progi Klimatysty.</p>
+<p>Szary słupek oznacza wynik wokół normy. Im mocniejszy kolor, tym większe odchylenie. Dla temperatury i słońca pomarańcz oznacza wartości wyższe, dla pozostałych parametrów niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 i ERA5-Land / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs?v=5"></script>
+<script type="module" src="app.mjs?v=6"></script>
 </html>

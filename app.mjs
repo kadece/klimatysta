@@ -1,3 +1,4 @@
+import {scaleFor,spread,level} from './scale.mjs'
 import {snowCell} from './snow-cells.mjs'
 import {cell} from './cells.mjs'
 import {series,years,ranking,compare} from './years.mjs?v=5'
@@ -16,9 +17,21 @@ const day=i=>date(i).slice(5).split('-').reverse().join('.')
 const citySelect=$('city'), period=$('period'), matches=$('matches')
 const q=new URLSearchParams(location.search)
 const metric=Object.hasOwn(metrics,q.get('parametr'))?q.get('parametr'):'rain'
-const [title,u,below,above,minTitle,maxTitle,chartTitle]=metrics[metric]
+const [title,u,,,minTitle,maxTitle,chartTitle]=metrics[metric]
 const isRain=metric==='rain',temp=metric==='temp',mean=temp||metric==='wind'
 const snow=metric==='snow',source=snow?'ERA5-Land':'ERA5'
+const {names:grades,colors}=scaleFor(metric)
+function grade(data,s,m,set=records){
+  return level(s.diff,spread(set,data,s,m))
+}
+function tint(button,index){
+  button.style.setProperty('--tone',colors[index]??'#cbd6df')
+  if(index!=null)button.title+=' · '+grades[index]
+}
+function bands(active){
+  const short=temp?grades:['Dużo mniej','Mniej','Wokół normy','Więcej','Dużo więcej']
+  return grades.map((name,i)=>'<span '+(active===i?'aria-current="true" ':'')+'title="'+name+'"><i style="background:'+colors[i]+'"></i>'+(active===undefined?name:short[i])+'</span>').join('')
+}
 const change=s=>s.percent==null?signed(s.diff)+' '+u:signed(s.percent)+'%'
 document.body.dataset.metric=metric
 document.title='Klimatysta · '+title+' w Polsce'
@@ -219,6 +232,7 @@ function historyPanel(m){
     b.className=(s.diff<0?'low ':'')+(s.gaps||s.n<s.length?'part':'')
     b.setAttribute('aria-pressed',y===year)
     b.title=y+' · '+fmt(s.actual)+' '+u+' · '+change(s)+(s.n<s.length?' · do '+day(s.start+s.n-1):'')+(s.gaps?' · pominięte dni: '+s.gaps:'')
+    tint(b,grade(records[y],s,m))
     b.setAttribute('aria-label',b.title)
     b.innerHTML='<b class="column" style="--zero:'+-floor/max*100+'%"><i style="'+barStyle(s.actual,floor,max)+'"></i></b><span>'+y+'</span>'
     b.onfocus=b.onmouseenter=()=>$('hint').textContent=b.title
@@ -333,11 +347,18 @@ function show(m){
   $('sun').style.display=dry?'':'none'
   $('cloud').style.display=dry?'none':''
   $('delta').textContent=change(s)
-  $('result').textContent=s.diff?(dry?below:above)+' niż zwykle':'Dokładnie w normie'
+  const index=grade(current,s,m)
+  $('card').classList.toggle('neutral',index===2||index==null)
+  $('result').textContent=grades[index]??'Brak danych do oceny'
+  $('gauge').hidden=index==null
+  $('gauge').innerHTML=bands(index)
+  $('gauge').setAttribute('role','img')
+  $('gauge').setAttribute('aria-label','Stopień '+(index+1)+' z 5. '+grades[index])
+
   $('amount').textContent=temp?'Średnia '+fmt(s.actual)+' °C · norma '+fmt(s.normal)+' °C':s.diff?(Math.abs(s.diff)<.05?'Poniżej 0,1':fmt(Math.abs(s.diff)))+' '+u+' '+(dry?'poniżej':'powyżej')+' normy':'Wynik równy średniej'
   if(snow){
     $('amount').textContent='Pokrywa ≥ 1 cm o 7:00 · '+fmt(s.actual)+' dni · norma '+fmt(s.normal)+' dni'
-    if(!s.actual&&!s.normal)$('result').textContent='Brak pokrywy śnieżnej, jak zwykle'
+
   }
   $('observed').textContent=year+' · '+fmt(s.actual)+' '+u
   $('baseline').textContent='Norma '+fmt(s.normal)+' '+u
@@ -350,6 +371,7 @@ function show(m){
     b.disabled=!a
     b.setAttribute('aria-pressed',i===m)
     b.title=months[i]+(a?' · '+fmt(a.actual)+' '+u+' / norma '+fmt(a.normal)+' '+u+(a.n<a.length?' (do '+day(a.start+a.n-1)+')':''):' · brak danych')
+    if(a)tint(b,grade(current,a,i))
     b.setAttribute('aria-label',b.title)
     b.innerHTML=short(i)+(a&&(a.n<a.length||a.gaps)?'*':'')+'<span class="bar" style="--zero:'+-floor/max*100+'%">'+(a?
       '<i class="'+(a.diff<0?'low':'')+'" style="'+barStyle(a.actual,floor,max)+'"></i><em style="bottom:'+(a.normal-floor)/max*100+'%"></em>':'')+'</span><small>'+(a?fmt(a.actual):'—')+'</small>'
@@ -386,18 +408,13 @@ function plot(s){
 async function drawMap(){
   if(isRain&&!regionalData[provinces[0]])return
   const token=++mapToken
-  let rows=provinces.map(n=>regionalData[n])
-  if(!isRain){
-    $('mapdate').textContent='Pobieram mapę…'
-    const sets=await Promise.all(provinces.map((_,i)=>climate('p'+i)))
-    if(token!==mapToken)return
-    rows=sets.map(set=>set?.[year])
-  }else if(year!==2026){
-    $('mapdate').textContent='Pobieram mapę dla roku '+year+'…'
-    const history=await Promise.all(provinces.map((_,i)=>archive('province-'+i)))
-    if(token!==mapToken)return
-    rows=rows.map((d,i)=>history[i]?{...d,rain:history[i][year-1991]}:null)
-  }
+  $('mapdate').textContent='Pobieram mapę…'
+  const sets=await Promise.all(provinces.map(async(name,i)=>{
+    if(!isRain)return climate('p'+i)
+    return series(regionalData[name],await archive('province-'+i))
+  }))
+  if(token!==mapToken)return
+  const rows=sets.map(set=>set?.[year])
   const values=rows.map(d=>d&&summary(d,selected))
   if(values.some(v=>!v)){
     $('mapdate').textContent='Brak danych za ten okres'
@@ -407,23 +424,27 @@ async function drawMap(){
   const s=values[0],mode=$('mode').value
   $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+' · '+(isRain?'NOAA CPC':source)+' · średnia ważona powierzchnią'
   const vals=values.map(v=>v[mode])
-  const low=Math.min(...vals),high=Math.max(...vals),limit=Math.max(.1,Math.abs(low),Math.abs(high))
+  const low=Math.min(...vals),high=Math.max(...vals)
   const total=mode==='actual'
-  $('scale').innerHTML=total?fmt(low)+' '+u+' <i style="background:linear-gradient(90deg,#ebf6ff,#07578e)"></i>'+fmt(high)+' '+u:'Poniżej normy <i></i> Powyżej normy'
-  if(!total&&(temp||metric==='sun'))$('scale').querySelector('i').style.transform='scaleX(-1)'
+  const levels=values.map((v,i)=>grade(rows[i],v,selected,sets[i]))
+  $('scale').classList.toggle('bands',!total)
+  $('scale').innerHTML=total?fmt(low)+' '+u+' <i style="background:linear-gradient(90deg,#ebf6ff,#07578e)"></i>'+fmt(high)+' '+u:bands()
+  if(!total&&levels.includes(null))$('mapdate').textContent+=' · biały obszar oznacza brak oceny'
   const active=towns[locationName]?.[2]??regions.indexOf(locationName)
   const order=values.map((_,i)=>i).sort((a,b)=>vals[b]-vals[a])
   $('map').innerHTML=order.slice().sort((a,b)=>(a===active)-(b===active)).map(i=>{
     const v=vals[i], [x,y,path]=shapes[i]
-    const t=total?(v-low)/(high-low||1):Math.min(1,Math.abs(v)/(mode==='percent'?40:limit))
-    const rgb=(total?[235,246,255]:[246,246,234]).map((c,k)=>Math.round(c+( (total||((v>=0)!==(temp||metric==='sun'))?[7,87,142]:[172,75,13])[k]-c)*t))
+    const t=(v-low)/(high-low||1)
+    const rgb=[235,246,255].map((c,k)=>Math.round(c+([7,87,142][k]-c)*t))
+    const fill=total?'rgb('+rgb+')':colors[levels[i]]??'#fff'
+    const dark=total?t>.66:levels[i]===0||levels[i]===4
     const label=(total?'':v>0?'+':'')+(mean||snow?fmt(v):Math.round(v))+(mode==='percent'?'%':'')
-    const title=provinces[i]+' · '+fmt(values[i].actual)+' '+u+' · '+change(values[i])
-    return '<g role="button" aria-label="'+title+'" aria-pressed="'+(i===active)+'" tabindex="0" data-i="'+i+'"><title>'+title+'</title><path d="'+path+'" fill="rgb('+rgb+')"/><text style="font-size:'+(label.length>5?13:16)+'px" x="'+x+'" y="'+(y+6)+'" fill="'+(t>.66?'white':'#102e43')+'">'+label+'</text></g>'
+    const title=provinces[i]+' · '+fmt(values[i].actual)+' '+u+' · '+change(values[i])+' · '+(grades[levels[i]]??'Brak oceny')
+    return '<g role="button" aria-label="'+title+'" aria-pressed="'+(i===active)+'" tabindex="0" data-i="'+i+'"><title>'+title+'</title><path d="'+path+'" fill="'+fill+'"/><text style="font-size:'+(label.length>5?13:16)+'px" x="'+x+'" y="'+(y+6)+'" fill="'+(dark?'white':'#102e43')+'">'+label+'</text></g>'
   }).join('')
   $('rows').innerHTML=order.map(i=>{
     const a=values[i]
-    return '<tr class="'+(i===active?'active':'')+'"><td><button data-i="'+i+'">'+provinces[i]+'</button></td><td>'+fmt(a.actual)+'</td><td>'+fmt(a.normal)+'</td><td style="color:'+(a.diff<0?'#944306':'#0865a5')+'">'+change(a)+'</td></tr>'
+    return '<tr class="'+(i===active?'active':'')+'"><td><button data-i="'+i+'">'+provinces[i]+'</button></td><td>'+fmt(a.actual)+'</td><td>'+fmt(a.normal)+'</td><td title="'+(grades[levels[i]]??'Brak oceny')+'" style="border-right:5px solid '+(colors[levels[i]]??'transparent')+'">'+change(a)+'</td></tr>'
   }).join('')
   for(const el of $('atlas').querySelectorAll('[data-i]')){
     el.onclick=()=>choose(regions[el.dataset.i],true)
