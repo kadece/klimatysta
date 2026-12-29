@@ -1,3 +1,5 @@
+import {cell} from './cells.mjs'
+import {series,years,ranking,compare} from './years.mjs'
 import {summary,date,today} from './rain.mjs'
 import {towns,provinces} from './towns.mjs'
 import {shapes} from './shapes.mjs'
@@ -73,7 +75,9 @@ let current,seq=0,regionalData={}
 const embeddedGrid = {}
 const embeddedRegions = {}
 async function readFile(file,fallback){
-  for(const url of ['https://raw.githubusercontent.com/kadece/klimatysta/main/'+file,'./'+file]){
+  const urls=['https://raw.githubusercontent.com/kadece/klimatysta/main/'+file,'./'+file]
+  if(file.startsWith('archive/'))urls.reverse()
+  for(const url of urls){
     if(url.startsWith('.')&&location.protocol==='file:')continue
     try{
       const response=await fetch(url,{signal:AbortSignal.timeout(6000)})
@@ -93,12 +97,75 @@ async function loadRegions(){
   for(const n of provinces)regionalData[n].regional=true
   drawMap()
 }
+const yearField=$('year'),other=$('other')
+other.add(new Option('Brak',''))
+for(const y of years){
+  yearField.add(new Option(y,y))
+  other.add(new Option(y,y))
+}
+let year=years.includes(+q.get('rok'))?+q.get('rok'):2026
+yearField.value=year
+if(years.includes(+q.get('porownaj')))other.value=q.get('porownaj')
+let records={},mapToken=0
+const archives=new Map()
+async function archive(key){
+  if(!archives.has(key))archives.set(key,readFile('archive/'+key+'.json',null))
+  const result=await archives.get(key)
+  if(!result)archives.delete(key)
+  return result
+}
+function selectYear(y,m=selected,scroll=false){
+  year=y
+  yearField.value=y
+  current=records[y]
+  if(!current){load();return}
+  months.forEach((_,i)=>period.options[i+1].disabled=!summary(current,i))
+  show(summary(current,m)?m:-1)
+  if(scroll)document.querySelector('.intro').scrollIntoView()
+}
+yearField.onchange=()=>selectYear(+yearField.value)
+other.onchange=()=>show(selected)
+function historyPanel(m){
+  const pair=compare(records,year,+other.value,m)
+  $('versus').hidden=!other.value
+  if(pair){
+    const {left:a,right:b,delta}=pair
+    $('versus').textContent=day(a.start)+' – '+day(a.start+a.n-1)+'  ·  '+year+' — '+fmt(a.actual)+' mm   /   '+other.value+' — '+fmt(b.actual)+' mm   ·   Różnica '+signed(delta)+' mm'+(b.actual?' ('+signed(100*delta/b.actual)+'%)':'')+(a.gaps?' · Pominięte dni: '+a.gaps:'')
+  }else if(other.value)$('versus').textContent='Brak danych do porównania.'
+  $('historyTitle').textContent=(m<0?'Sumy roczne':months[m])+' · '+locationName+' · 1991–2026'
+  const bars=Object.entries(records).map(([y,d])=>[+y,summary(d,m)]).filter(([,s])=>s)
+  const max=Math.max(1,...bars.map(([,s])=>s.actual))
+  $('historyNote').textContent='Kliknij słupek, aby wybrać rok. Paski ukośne oznaczają niepełny okres.'
+  $('trend').replaceChildren(...bars.map(([y,s])=>{
+    const b=document.createElement('button')
+    b.className=(s.diff<0?'low ':'')+(s.gaps||s.n<s.length?'part':'')
+    b.setAttribute('aria-pressed',y===year)
+    b.title=y+' · '+fmt(s.actual)+' mm · '+signed(s.percent)+'%'+(s.n<s.length?' · do '+day(s.start+s.n-1):'')+(s.gaps?' · pominięte dni: '+s.gaps:'')
+    b.setAttribute('aria-label',b.title)
+    b.innerHTML='<i style="height:'+s.actual/max*72+'%"></i><span>'+y+'</span>'
+    b.onfocus=b.onmouseenter=()=>$('hint').textContent=b.title
+    if(y===year)$('hint').textContent=b.title
+    b.onclick=()=>selectYear(y,m,true)
+    return b
+  }))
+  const scores=ranking(records,m)
+  for(const id of ['dryest','wettest']){
+    if(id==='wettest')scores.reverse()
+    $(id).replaceChildren(...scores.slice(0,5).map(({year:y,month,amount},i)=>{
+      const b=document.createElement('button')
+      b.innerHTML='<span>'+(i+1)+'. '+months[month]+' '+y+'</span><b>'+fmt(amount)+' mm</b>'
+      b.onclick=()=>selectYear(y,month,true)
+      return b
+    }))
+  }
+}
+
 let regionPromise=loadRegions()
 async function load(){
   const id=++seq
   const idx=regions.indexOf(locationName)
   $('report').hidden=true
-  period.disabled=true
+  period.disabled=yearField.disabled=other.disabled=true
   $('status').textContent='Pobieram dane · '+locationName+'…'
   let data
   if(idx>=0){
@@ -108,6 +175,10 @@ async function load(){
     data=await readCity(locationName)
   }
   if(id!==seq)return
+  const [lat,lon]=idx<0?cell(locationName):[]
+  const saved=await archive(idx<0?lat:'province-'+idx)
+  if(id!==seq)return
+  const values=idx<0?saved?.[lon]:saved
   $('status').textContent=''
   if(!data){
     $('status').textContent='Nie udało się pobrać danych. '
@@ -120,11 +191,19 @@ async function load(){
     $('status').append(retry)
     return
   }
-  current=data
+  records=series(data,values)
+  if(!values){
+    $('status').textContent='Nie udało się pobrać archiwum. Dostępny jest tylko rok 2026. '
+    const retry=document.createElement('button')
+    retry.textContent='Spróbuj ponownie'
+    retry.onclick=load
+    $('status').append(retry)
+  }
   period.disabled=false
-  months.forEach((_,i)=>period.options[i+1].disabled=!summary(data,i))
+  yearField.disabled=other.disabled=!values
   $('report').hidden=false
-  show(summary(data,selected)?selected:-1)
+  selectYear(values?year:2026)
+
 }
 function yearsText(data,s){
   if(!data.years)return ''
@@ -133,16 +212,20 @@ function yearsText(data,s){
   return ' · norma dobowa z '+min+(min===max?'':'–'+max)+' lat'
 }
 function show(m){
+  if(+other.value===year)other.value=''
+  for(const opt of other.options)opt.disabled=+opt.value===year
+  $('headline').textContent=$('monthly').textContent=year
+  period.options[0].textContent=year===2026?'Od stycznia':'Cały rok'
   selected=m
   period.value=m
   if(location.protocol.startsWith('http')){
     const url=new URL(location.href)
-    url.search=new URLSearchParams({miasto:locationName,miesiac:m+1})
+    url.search=new URLSearchParams({miasto:locationName,miesiac:m+1,rok:year,...(other.value?{porownaj:other.value}:{})})
     history.replaceState(null,'',url)
   }
   const s=summary(current,m),dry=s.diff<0
-  $('place').textContent=locationName+' · '+(m<0?'2026':months[m]+' 2026')
-  $('range').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.2026'+(s.n<s.length?' • część okresu':'')
+  $('place').textContent=locationName+' · '+(m<0?year:months[m]+' '+year)
+  $('range').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+(s.n<s.length?' • część okresu':'')
   $('card').classList.toggle('dry',dry)
   $('sun').style.display=dry?'':'none'
   $('cloud').style.display=dry?'none':''
@@ -151,7 +234,7 @@ function show(m){
   $('amount').textContent=s.diff?(Math.abs(s.diff)<.05?'Poniżej 0,1':fmt(Math.abs(s.diff)))+' mm '+(dry?'poniżej':'powyżej')+' normy':'Opady równe średniej'
   $('observed').textContent='Opady '+fmt(s.actual)+' mm'
   $('baseline').textContent='Norma '+fmt(s.normal)+' mm'
-  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.2026 włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):'ERA5 · '+provinces[towns[locationName][2]]+' · ok. 5 dni opóźnienia')
+  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.'+year+' włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):'ERA5 · '+provinces[towns[locationName][2]]+(year===2026?' · ok. 5 dni opóźnienia':''))
   const all=months.map((_,i)=>summary(current,i))
   const max=Math.max(1,...all.flatMap(a=>a?[a.actual,a.normal]:[]))
   $('months').replaceChildren(...all.map((a,i)=>{
@@ -160,11 +243,12 @@ function show(m){
     b.setAttribute('aria-pressed',i===m)
     b.title=months[i]+(a?' · '+fmt(a.actual)+' mm / norma '+fmt(a.normal)+' mm'+(a.n<a.length?' (do '+day(a.start+a.n-1)+')':''):' · brak danych')
     b.setAttribute('aria-label',b.title)
-    b.innerHTML=short(i)+(a&&a.n<a.length?'*':'')+'<span class="bar">'+(a?
+    b.innerHTML=short(i)+(a&&(a.n<a.length||a.gaps)?'*':'')+'<span class="bar">'+(a?
       '<i class="'+(a.diff<0?'low':'')+'" style="height:'+a.actual/max*100+'%"></i><em style="bottom:'+a.normal/max*100+'%"></em>':'')+'</span><small>'+(a?fmt(a.actual):'—')+'</small>'
     b.onclick=()=>{show(i);$('months').children[i].focus({preventScroll:true})}
     return b
   }))
+  historyPanel(m)
   plot(s)
   drawMap()
 }
@@ -189,16 +273,24 @@ function plot(s){
   html+='<path d="'+path(0)+' V174 H48Z" fill="url(#fade)"/><path d="'+path(1)+'" stroke="#71859a" stroke-dasharray="5 5" stroke-width="2" fill="none"/><path d="'+path(0)+'" stroke="#097bd5" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="'+x(s.n)+'" cy="'+y(s.actual)+'" r="4" fill="#097bd5"/>'
   svg.innerHTML=html
 }
-function drawMap(){
+async function drawMap(){
   if(!regionalData[provinces[0]])return
-  const values=provinces.map(n=>summary(regionalData[n],selected))
+  const token=++mapToken
+  let rows=provinces.map(n=>regionalData[n])
+  if(year!==2026){
+    $('mapdate').textContent='Pobieram mapę dla roku '+year+'…'
+    const history=await Promise.all(provinces.map((_,i)=>archive('province-'+i)))
+    if(token!==mapToken)return
+    rows=rows.map((d,i)=>history[i]?{...d,rain:history[i][year-1991]}:null)
+  }
+  const values=rows.map(d=>d&&summary(d,selected))
   if(values.some(v=>!v)){
     $('mapdate').textContent='Brak danych za ten okres'
     for(const id of ['map','rows','scale'])$(id).replaceChildren()
     return
   }
   const s=values[0],mode=$('mode').value
-  $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.2026 · NOAA CPC · średnia ważona powierzchnią'
+  $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+' · NOAA CPC · średnia ważona powierzchnią'
   const vals=values.map(v=>v[mode])
   const low=Math.min(...vals),high=Math.max(...vals),limit=Math.max(.1,Math.abs(low),Math.abs(high))
   const total=mode==='actual'

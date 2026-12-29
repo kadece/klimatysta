@@ -54,13 +54,14 @@ export function summary({rain,norm,regional},m){
   const length = m<0 ? 365 : days(m)
   const n = Math.min(length,rain.length-start)
   if(n<=0) return null
-  let sum=0,base=0
+  let sum=0,base=0,gaps=0
   const curve=[[0,0]]
   for(let i=start;i<start+n;i++){
+    if(rain[i]==null){gaps++;curve.push([sum/10,base/300]);continue}
     sum+=regional ? rain[i]*10 : Math.round(rain[i]*10)
     base+=norm[i]
     curve.push([sum/10,base/300])
   }
-  return {n,length,start,curve,actual:sum/10,normal:base/300,
+  return {n,length,start,gaps,curve,actual:sum/10,normal:base/300,
     diff:(sum*30-base)/300,percent:base ? 100*(sum*30-base)/base : null}
 }
