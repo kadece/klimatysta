@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klimatysta • Opady w Polsce 1991–2026</title>
-<meta name="description" content="Sprawdź, ile spadło deszczu i śniegu w Twoim mieście w latach 1991–2026 na tle lat 1991–2020.">
+<meta name="description" content="Sprawdź opady, temperaturę, usłonecznienie i wiatr w Twoim mieście w latach 1991–2026 na tle lat 1991–2020.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7fa;color:#122d42;font:16px/1.5 system-ui,sans-serif}
@@ -67,12 +67,14 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 }
 </style>
 <link rel="stylesheet" href="map.css">
-<link rel="stylesheet" href="years.css?v=4">
+<link rel="stylesheet" href="years.css?v=5">
+<link rel="stylesheet" href="metric.css">
 <header><nav><b><svg width="35" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#107dda" d="M18 1C13 10 2 17 2 25a16 15 0 0032 0C34 17 23 10 18 1"/><path d="M4 23q7-6 14 0t14 0M6 30q6-5 12 0t12 0" fill="none" stroke="white" stroke-width="2.5"/></svg>Klimatysta</b><a id="jump" href="#atlas">Mapa Polski ↓</a><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
 <main>
-<div class="row intro"><div><h1>Opady w Polsce · <span id="headline">2026</span></h1><p>Sprawdź, jak dużo padało na tle lat 1991–2020.</p></div>
+<div role="navigation" aria-label="Parametr pogodowy" id="metrics"></div>
+<div class="row intro"><div><h1><span id="title">Opady</span> w Polsce · <span id="headline">2026</span></h1><p>Sprawdź, jak wybrany okres wypada na tle lat 1991–2020.</p></div>
 <div class="filters"><div class="search"><label>Miasto lub województwo<input type="search" autocomplete="off" id="city" placeholder="Wpisz nazwę" aria-controls="matches"></label><div id="matches" hidden></div></div><label>Rok<select id="year"></select></label><label>Okres<select id="period"></select></label></div></div>
-<p id="status" role="status">Pobieram dane o opadach…</p>
+<p id="status" role="status">Pobieram dane…</p>
 <div id="report" hidden>
 <section id="comparison" aria-labelledby="compareTitle">
 <div class="compareHead"><div><h2 id="compareTitle">Porównaj z innym rokiem</h2><p id="compareScope"></p></div>
@@ -90,34 +92,36 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <path fill="currentColor" opacity=".7" d="M0 94Q75 77 191 119T420 99V146H0Z"/>
 <path fill="currentColor" d="M0 140Q82 108 200 130T420 115V146H0Z"/>
 </svg></article>
-<section><div class="row"><h2>Suma opadów narastająco</h2><span id="range"></span></div>
+<section><div class="row"><h2 id="chartTitle">Suma opadów narastająco</h2><span id="range"></span></div>
 <div class="legend"><span id="observed"></span><span id="baseline"></span></div>
 <svg id="chart" role="img" aria-label="Przebieg sum opadów w milimetrach"></svg></section>
 </div>
-<section><div class="row"><h2>Miesiące <span id="monthly">2026</span></h2><p>Wysokość słupka w mm · kreska oznacza normę · * niepełny miesiąc</p></div><div id="months"></div></section>
+<section><div class="row"><h2>Miesiące <span id="monthly">2026</span></h2><p id="barNote">Wysokość słupka w mm · kreska oznacza normę · * niepełny miesiąc</p></div><div id="months"></div></section>
 <p id="stamp"></p>
 <section><h2 id="historyTitle">Opady w latach 1991–2026</h2>
 <p id="historyNote"></p><div id="trend"></div><p id="hint" aria-live="polite"></p>
-<div class="records"><div><h3>Najsuchsze miesiące</h3><div id="dryest"></div></div><div><h3>Najbardziej deszczowe miesiące</h3><div id="wettest"></div></div></div>
-<p>Ranking według sumy opadów w mm obejmuje tylko pełne miesiące. Wybierz miesiąc w polu „Okres”, aby porównać go we wszystkich latach.</p></section>
+<div class="records"><div><h3 id="minTitle">Najsuchsze miesiące</h3><div id="dryest"></div></div><div><h3 id="maxTitle">Najbardziej deszczowe miesiące</h3><div id="wettest"></div></div></div>
+<p>Ranking obejmuje tylko pełne miesiące. Wybierz miesiąc w polu „Okres”, aby porównać go we wszystkich latach.</p></section>
 </div>
 <section id="atlas">
-<div class="row"><div><h2>Opady w województwach</h2><p id="mapdate">Pobieram średnie obszarowe…</p></div>
+<div class="row"><div><h2 id="mapTitle">Opady w województwach</h2><p id="mapdate">Pobieram średnie obszarowe…</p></div>
 <select id="mode" aria-label="Wartość na mapie"><option value="percent">Odchylenie od normy (%)</option><option value="actual">Suma opadów (mm)</option><option value="diff">Różnica (mm)</option></select></div>
 <div class="mapgrid"><div>
 <svg id="map" viewBox="0 0 620 590" aria-label="Mapa województw"></svg>
 <div class="scale" id="scale"></div></div>
-<table id="list"><thead><tr><th>Województwo</th><th>Opad (mm)</th><th>Norma (mm)</th><th>Zmiana</th></tr></thead><tbody id="rows"></tbody></table>
+<table id="list"><thead><tr><th>Województwo</th><th id="measure">Opad (mm)</th><th id="ref">Norma (mm)</th><th>Zmiana</th></tr></thead><tbody id="rows"></tbody></table>
 </div>
-<p>Kliknij województwo na mapie lub w tabeli, żeby zobaczyć jego wykresy. Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</p>
+<p>Kliknij województwo na mapie lub w tabeli, żeby zobaczyć jego wykresy. <span id="mapInfo">Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</span></p>
 </section>
 <details id="metoda"><summary>Skąd pochodzą dane i jak liczymy normę?</summary>
-<p>Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
+<p>Temperaturę na wysokości 2 m i prędkość wiatru na 10 m uśredniamy z godzin ERA5. Prędkość obliczamy z obu składowych wiatru przed uśrednieniem. Różnicę temperatur pokazujemy w °C. Średnie wojewódzkie dla tych parametrów i słońca ważymy powierzchnią przecięcia z siatką ERA5.</p>
+<p>Usłonecznienie jest szacunkiem godzin ze słońcem. Z godzinnego promieniowania bezpośredniego i wysokości Słońca szacujemy promieniowanie na powierzchnię prostopadłą do promieni. Gdy przekracza 120 W/m², doliczamy dzienną część godziny. Ta metoda nie rozróżnia krótkich przejaśnień w obrębie godziny.</p>
+<p><b>Opady.</b> Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
 <p>Granice według <a href="https://github.com/jusuff/PolandGeoJson">PolandGeoJson</a>. Katalog 1026 miast na podstawie <a href="https://github.com/jarekosm/polish-cities">polish-cities</a> (Jarosław Osmólski, GUS, © <a href="https://www.openstreetmap.org/copyright">autorzy OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>). <a href="https://github.com/kadece/klimatysta/blob/main/towns.mjs">Dostosowany zbiór miast</a>.</p>
 <p>Sumujemy opady deszczu i śniegu w przeliczeniu na wodę. Jeden milimetr to litr wody na metr kwadratowy. Dane miejskie ERA5 są oszacowaniem dla siatki o rozdzielczości około 25 km. Każde z 1026 miast przypisujemy do najbliższego punktu tej siatki. Sąsiednie miasta mogą mieć identyczny wynik. Doby liczymy według stałego czasu UTC+1. Lokalny deszczomierz może wskazać inną wartość.</p>
-<p>Porównujemy sumę z wybranego roku ze średnią sum z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
-<p>Niebieski słupek oznacza opady równe normie lub wyższe, pomarańczowy niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
+<p>Porównujemy wynik z wybranego roku ze średnią wyników z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
+<p>Dla opadów i wiatru niebieski słupek oznacza wynik równy normie lub wyższy, pomarańczowy niższy. Dla temperatury i słońca kolory są odwrotne. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs?v=4"></script>
+<script type="module" src="app.mjs?v=5"></script>
 </html>

@@ -1,4 +1,4 @@
-import {summary} from './rain.mjs'
+import {summary} from './stat.mjs'
 export const years=Array.from({length:36},(_,i)=>2026-i)
 
 export function series(latest,archive){

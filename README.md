@@ -36,3 +36,9 @@ Granice pochodzą z [PolandGeoJson](https://github.com/jusuff/PolandGeoJson), do
 Parametr adresu `rok` ustawia rok dla wykresów i mapy. Opcjonalny `porownaj` dotyczy tylko osobnej ramki, która zestawia opady za wspólne dni obu lat. W rankingu uwzględniamy pełne miesiące według sumy w mm. Wykres wieloletni wyróżnia niepełne okresy ukośnym wzorem.
 
 Zadanie „Archiwum opadów” buduje pliki za lata 1991–2025 w katalogu archive. Indeks roku to rok minus 1991. Dane miejskie zapisujemy w dziesiątych częściach mm, a regionalne w mm. W latach przestępnych 29 lutego wchodzi do sumy 28 lutego. Braki NOAA zapisujemy jako null. W aktualizacji dziennej zmieniają się wyłącznie szeregi 2026.
+
+## Usłonecznienie, wiatr i temperatura
+
+Parametr adresu `parametr` przyjmuje wartości rain, sun, wind i temp. Zadanie Klimat ERA5 pobiera co dzień o 09:45 UTC wycinki Open-Meteo dla Polski. W katalogach climate przechowujemy szeregi w setnych częściach godziny, km/h lub °C. Pliki punktów i regionów obejmują lata 1991–2025. Plik now.json obejmuje rok 2026. Pełne przeliczenie można uruchomić przez workflow_dispatch.
+
+Prędkość wyznaczamy z godzinnych składowych wektora wiatru na 10 m przed uśrednieniem. Temperaturę na 2 m oraz prędkość uśredniamy z równą wagą dób. W lutym przestępnym ostatnia pozycja zawiera średnią dni 28 i 29 i otrzymuje podwójną wagę. Norma to średnia wyników okresu z 30 lat. Usłonecznienie to szacunek na podstawie promieniowania bezpośredniego i geometrii Słońca. Dane wojewódzkie nowych parametrów pochodzą z ERA5, ważone powierzchnią komórek w EPSG:3035.
