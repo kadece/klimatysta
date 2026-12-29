@@ -57,6 +57,7 @@ with sync_playwright() as pw:
         if width >= 768:
             labels = page.locator('.filters label')
             assert labels.first.bounding_box()['y'] == labels.last.bounding_box()['y'], width
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
+        overflow=page.evaluate('''() => [...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth).slice(0,6).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])''')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,overflow)
     browser.close()
 server.shutdown()

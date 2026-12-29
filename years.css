@@ -17,8 +17,8 @@
 @media(max-width:750px){
 .filters{grid-template-columns:1fr 1fr}
 .filters label{align-self:end}
-#trend{grid-template-columns:repeat(18,1fr)}
-#trend button{height:140px}
+#trend{grid-template-columns:repeat(18,minmax(0,1fr))}
+#trend button{height:140px;min-width:0;font-size:10px;line-height:1}
 .records{grid-template-columns:1fr}
 }
 @media(max-width:470px){
@@ -36,3 +36,7 @@
 .filters>label,.filters .search{min-width:0}
 .filters #year,.filters #other{height:48px}
 @media(min-width:751px) and (max-width:900px){.filters{grid-template-columns:235px 88px 140px 127px}}
+@media(max-width:470px){
+  #trend{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+  #trend button{height:114px;font-size:11px}
+}
