@@ -3,6 +3,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
+import json
 
 server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
 Thread(target=server.serve_forever,daemon=True).start()
@@ -11,6 +12,11 @@ with sync_playwright() as pw:
     page=browser.new_page(locale='pl-PL')
     page.on('pageerror',lambda e: print(e))
     page.route('https://raw.githubusercontent.com/**',lambda route:route.abort())
+    if not Path('regions.json').exists():
+        # A fresh checkout may predate the first NOAA import.
+        example=json.loads(Path('data.json').read_text())['Warszawa']
+        fixture={n:example for n in json.loads(Path('borders.json').read_text())}
+        page.route('http://127.0.0.1:*/regions.json',lambda route:route.fulfill(json=fixture))
     page.goto(f'http://127.0.0.1:{server.server_port}')
     expect(page.locator('#place')).to_contain_text('Warszawa')
     page.locator('#city').fill('lodz')
@@ -18,14 +24,13 @@ with sync_playwright() as pw:
     expect(page.locator('#place')).to_contain_text('Łódź')
     page.select_option('#period','6')
     expect(page.locator('#place')).to_contain_text('Lipiec')
-    if Path('regions.json').exists():
-        expect(page.locator('#map g')).to_have_count(16)
-        page.locator('#map g[data-i="6"]').focus()
-        page.keyboard.press('Enter')
-        expect(page.locator('#place')).to_contain_text('mazowieckie')
-        expect(page.locator('#stamp')).to_contain_text('NOAA')
-        page.select_option('#mode','actual')
-        expect(page.locator('#rows tr')).to_have_count(16)
+    expect(page.locator('#map g')).to_have_count(16)
+    page.locator('#map g[data-i="6"]').focus()
+    page.keyboard.press('Enter')
+    expect(page.locator('#place')).to_contain_text('mazowieckie')
+    expect(page.locator('#stamp')).to_contain_text('NOAA')
+    page.select_option('#mode','actual')
+    expect(page.locator('#rows tr')).to_have_count(16)
     for width in [1280,768,390,360]:
         page.set_viewport_size(dict(width=width,height=820))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width

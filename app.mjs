@@ -30,6 +30,7 @@ function choose(name,scroll=false){
 function suggest(value){
   const needle=clean(value)
   const filtered=needle?options.filter(n=>clean(n.replace(/^woj\. /,'')).startsWith(needle)||clean(n).startsWith(needle)):['Warszawa','Kraków','Wrocław','Gdańsk',...regions,...names.filter(n=>!['Warszawa','Kraków','Wrocław','Gdańsk'].includes(n))]
+  if(needle)filtered.sort((a,b)=>Number(clean(b)===needle)-Number(clean(a)===needle))
   matches.replaceChildren(...filtered.map(n=>{
     const button=document.createElement('button')
     button.textContent=n
