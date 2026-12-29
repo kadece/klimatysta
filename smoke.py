@@ -38,6 +38,12 @@ with sync_playwright() as pw:
     expect(page.locator('#rows tr')).to_have_count(16)
     for width in [1280,768,390,360]:
         page.set_viewport_size(dict(width=width,height=820))
+        city = page.locator('#city').bounding_box()
+        period = page.locator('#period').bounding_box()
+        assert city['y'] == period['y'] and city['height'] == period['height'], (width, city, period)
+        if width >= 768:
+            labels = page.locator('.filters label')
+            assert labels.first.bounding_box()['y'] == labels.last.bounding_box()['y'], width
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
     browser.close()
 server.shutdown()
