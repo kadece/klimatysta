@@ -1,0 +1,29 @@
+name: Opady ERA5
+on:
+  schedule:
+    - cron: '21 9 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['rain.mjs','update.mjs','.github/workflows/rain.yml']
+permissions:
+  contents: write
+concurrency: rain
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node update.mjs
+      - if: always() && hashFiles('data.json') != ''
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Aktualizuj dobowe opady ERA5'
+          git pull --rebase origin main
+          git push origin HEAD:main
