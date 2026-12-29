@@ -3,8 +3,8 @@ import fsspec, time, numpy as np
 from omfiles import OmFileReader
 
 BASE='https://openmeteo.s3.us-west-2.amazonaws.com/data/copernicus_era5/precipitation/'
-def read_part(key):
-    backend=fsspec.open(BASE+key+'.om',skip_instance_cache=True)
+def read_part(key,field="precipitation"):
+    backend=fsspec.open(BASE.replace("/precipitation/","/"+field+"/")+key+'.om',skip_instance_cache=True)
     # omfiles uses the fsspec keyword 'path', HTTPFileSystem expects 'url'.
     read=backend.fs.cat_file
     spans=[]
