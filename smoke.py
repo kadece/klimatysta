@@ -20,9 +20,18 @@ with sync_playwright() as pw:
     page.goto(f'http://127.0.0.1:{server.server_port}')
     expect(page.locator('#place')).to_contain_text('Warszawa')
     expect(page.locator('#trend button')).to_have_count(36)
+    expect(page.locator('#other')).to_have_count(0)
     page.select_option('#year','2000')
-    page.select_option('#other','2026')
-    expect(page.locator('#versus')).to_contain_text('2026')
+    for city_name in ['Łomża','Warszawa','Łomża','Warszawa']:
+        page.locator('#city').fill(city_name)
+        page.locator('#matches button').first.click()
+        expect(page.locator('#place')).to_contain_text(city_name+' · 2000',timeout=15000)
+        expect(page.locator('#year option')).to_have_count(36)
+        expect(page.locator('#year')).to_be_enabled()
+        expect(page.locator('#trend button')).to_have_count(36)
+        page.select_option('#year','2017')
+        expect(page.locator('#place')).to_contain_text(city_name+' · 2017')
+        page.select_option('#year','2000')
     expect(page.locator('#dryest button')).to_have_count(5)
     expect(page.locator('#wettest button')).to_have_count(5)
     page.locator('#trend button').first.click()
@@ -44,16 +53,16 @@ with sync_playwright() as pw:
     expect(page.locator('#place')).to_contain_text('mazowieckie')
     expect(page.locator('#stamp')).to_contain_text('NOAA')
     page.select_option('#year','2010')
-    page.select_option('#other','1997')
     expect(page.locator('#mapdate')).to_contain_text('2010',timeout=20000)
-    expect(page.locator('#versus')).to_contain_text('1997')
     page.select_option('#mode','actual')
     expect(page.locator('#rows tr')).to_have_count(16)
     for width in [1280,768,390,360]:
         page.set_viewport_size(dict(width=width,height=820))
         city = page.locator('#city').bounding_box()
         period = page.locator('#period').bounding_box()
-        assert city['y'] == period['y'] and city['height'] == period['height'], (width, city, period)
+        year=page.locator('#year').bounding_box()
+        assert year['y']==period['y'] and city['height']==year['height']==period['height']
+        if width>750: assert city['y']==period['y']
         if width >= 768:
             labels = page.locator('.filters label')
             assert labels.first.bounding_box()['y'] == labels.last.bounding_box()['y'], width

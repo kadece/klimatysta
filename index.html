@@ -67,14 +67,14 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 }
 </style>
 <link rel="stylesheet" href="map.css">
-<link rel="stylesheet" href="years.css">
+<link rel="stylesheet" href="years.css?v=3">
 <header><nav><b><svg width="35" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#107dda" d="M18 1C13 10 2 17 2 25a16 15 0 0032 0C34 17 23 10 18 1"/><path d="M4 23q7-6 14 0t14 0M6 30q6-5 12 0t12 0" fill="none" stroke="white" stroke-width="2.5"/></svg>Klimatysta</b><a id="jump" href="#atlas">Mapa Polski ↓</a><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
 <main>
 <div class="row intro"><div><h1>Opady w Polsce · <span id="headline">2026</span></h1><p>Sprawdź, jak dużo padało na tle lat 1991–2020.</p></div>
-<div class="filters"><div class="search"><label>Miasto lub województwo<input type="search" autocomplete="off" id="city" placeholder="Wpisz nazwę" aria-controls="matches"></label><div id="matches" hidden></div></div><label>Rok<select id="year"></select></label><label>Okres<select id="period"></select></label><label>Porównaj z<select id="other"></select></label></div></div>
+<div class="filters"><div class="search"><label>Miasto lub województwo<input type="search" autocomplete="off" id="city" placeholder="Wpisz nazwę" aria-controls="matches"></label><div id="matches" hidden></div></div><label>Rok<select id="year"></select></label><label>Okres<select id="period"></select></label></div></div>
 <p id="status" role="status">Pobieram dane o opadach…</p>
 <div id="report" hidden>
-<p id="versus" hidden aria-live="polite"></p><div class="grid">
+<div class="grid">
 <article id="card" aria-live="polite">
 <div class="tag" id="place"></div><div id="delta"></div><h2 id="result"></h2><p id="amount"></p>
 <svg class="scene" viewBox="0 0 420 146" aria-hidden="true">
@@ -107,12 +107,12 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Kliknij województwo na mapie lub w tabeli, żeby zobaczyć jego wykresy. Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</p>
 </section>
 <details id="metoda"><summary>Skąd pochodzą dane i jak liczymy normę?</summary>
-<p>Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie i w obu porównywanych latach. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
+<p>Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
 <p>Granice według <a href="https://github.com/jusuff/PolandGeoJson">PolandGeoJson</a>. Katalog 1026 miast na podstawie <a href="https://github.com/jarekosm/polish-cities">polish-cities</a> (Jarosław Osmólski, GUS, © <a href="https://www.openstreetmap.org/copyright">autorzy OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>). <a href="https://github.com/kadece/klimatysta/blob/main/towns.mjs">Dostosowany zbiór miast</a>.</p>
 <p>Sumujemy opady deszczu i śniegu w przeliczeniu na wodę. Jeden milimetr to litr wody na metr kwadratowy. Dane miejskie ERA5 są oszacowaniem dla siatki o rozdzielczości około 25 km. Każde z 1026 miast przypisujemy do najbliższego punktu tej siatki. Sąsiednie miasta mogą mieć identyczny wynik. Doby liczymy według stałego czasu UTC+1. Lokalny deszczomierz może wskazać inną wartość.</p>
 <p>Porównujemy sumę z wybranego roku ze średnią sum z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
 <p>Niebieski słupek oznacza opady równe normie lub wyższe, pomarańczowy niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs"></script>
+<script type="module" src="app.mjs?v=3"></script>
 </html>

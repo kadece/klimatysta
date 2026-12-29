@@ -1,6 +1,6 @@
 # Klimatysta
 
-Opady w 1026 miastach i 16 województwach w latach 1991–2026. Wybierz rok, okres i opcjonalnie drugi rok do porównania. Link zachowuje wybór, np. `?miasto=Warszawa&miesiac=7`.
+Opady w 1026 miastach i 16 województwach w latach 1991–2026. Wybierz rok i okres. Link zachowuje wybór, np. `?miasto=Warszawa&miesiac=7`.
 
 ## Dane
 
@@ -33,6 +33,6 @@ Granice pochodzą z [PolandGeoJson](https://github.com/jusuff/PolandGeoJson), do
 
 ## Archiwum
 
-Parametry adresu `rok` i `porownaj` ustawiają dwa lata. Wykresy główne i mapa pokazują rok podstawowy, a pasek porównania zestawia sumy z obu lat dla wspólnych dat. W rankingu uwzględniamy pełne miesiące według sumy w mm. Wykres wieloletni wyróżnia niepełne okresy ukośnym wzorem.
+Parametr adresu `rok` ustawia rok dla wykresów i mapy. W rankingu uwzględniamy pełne miesiące według sumy w mm. Wykres wieloletni wyróżnia niepełne okresy ukośnym wzorem.
 
 Zadanie „Archiwum opadów” buduje pliki za lata 1991–2025 w katalogu archive. Indeks roku to rok minus 1991. Dane miejskie zapisujemy w dziesiątych częściach mm, a regionalne w mm. W latach przestępnych 29 lutego wchodzi do sumy 28 lutego. Braki NOAA zapisujemy jako null. W aktualizacji dziennej zmieniają się wyłącznie szeregi 2026.

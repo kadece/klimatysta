@@ -1,7 +1,6 @@
-.filters{display:grid;grid-template-columns:minmax(210px,1fr) 108px 160px 142px;width:100%;gap:12px}
+.filters{display:grid;grid-template-columns:minmax(210px,1fr) 108px 160px;width:100%;gap:12px}
 .filters .search,.filters label:last-child,.filters label,.filters select{width:100%;min-width:0}
 .filters select{height:48px;padding-right:6px}
-#versus{margin-bottom:18px;border-left:4px solid #087bc6;background:#e4f2ff;color:#184463;padding:12px 18px;border-radius:8px;font-size:15px}
 #trend{display:grid;grid-template-columns:repeat(36,minmax(0,1fr));gap:3px;margin:12px 0}
 #trend button{display:flex;flex-direction:column;justify-content:end;align-items:center;font-size:11px;height:176px;padding:4px 0;border-radius:4px;gap:7px}
 #trend span{writing-mode:vertical-rl;transform:rotate(180deg)}
@@ -34,9 +33,15 @@
 .filters>label:last-child{width:100%}
 }
 .filters>label,.filters .search{min-width:0}
-.filters #year,.filters #other{height:48px}
-@media(min-width:751px) and (max-width:900px){.filters{grid-template-columns:235px 88px 140px 127px}}
+.filters #year{height:48px}
+@media(min-width:751px) and (max-width:900px){.filters{grid-template-columns:1fr 100px 150px}}
 @media(max-width:470px){
   #trend{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
   #trend button{height:114px;font-size:11px}
+}
+
+@media(max-width:750px){
+  .filters .search{grid-column:1/-1;grid-row:1}
+  .filters>label:nth-child(3){grid-column:2;grid-row:2}
+  .filters{grid-template-columns:1fr 1.4fr}
 }

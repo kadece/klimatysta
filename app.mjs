@@ -1,5 +1,5 @@
 import {cell} from './cells.mjs'
-import {series,years,ranking,compare} from './years.mjs'
+import {series,years,ranking} from './years.mjs'
 import {summary,date,today} from './rain.mjs'
 import {towns,provinces} from './towns.mjs'
 import {shapes} from './shapes.mjs'
@@ -97,15 +97,12 @@ async function loadRegions(){
   for(const n of provinces)regionalData[n].regional=true
   drawMap()
 }
-const yearField=$('year'),other=$('other')
-other.add(new Option('Brak',''))
+const yearField=$('year')
 for(const y of years){
   yearField.add(new Option(y,y))
-  other.add(new Option(y,y))
 }
 let year=years.includes(+q.get('rok'))?+q.get('rok'):2026
 yearField.value=year
-if(years.includes(+q.get('porownaj')))other.value=q.get('porownaj')
 let records={},mapToken=0
 const archives=new Map()
 async function archive(key){
@@ -124,14 +121,7 @@ function selectYear(y,m=selected,scroll=false){
   if(scroll)document.querySelector('.intro').scrollIntoView()
 }
 yearField.onchange=()=>selectYear(+yearField.value)
-other.onchange=()=>show(selected)
 function historyPanel(m){
-  const pair=compare(records,year,+other.value,m)
-  $('versus').hidden=!other.value
-  if(pair){
-    const {left:a,right:b,delta}=pair
-    $('versus').textContent=day(a.start)+' – '+day(a.start+a.n-1)+'  ·  '+year+' — '+fmt(a.actual)+' mm   /   '+other.value+' — '+fmt(b.actual)+' mm   ·   Różnica '+signed(delta)+' mm'+(b.actual?' ('+signed(100*delta/b.actual)+'%)':'')+(a.gaps?' · Pominięte dni: '+a.gaps:'')
-  }else if(other.value)$('versus').textContent='Brak danych do porównania.'
   $('historyTitle').textContent=(m<0?'Sumy roczne':months[m])+' · '+locationName+' · 1991–2026'
   const bars=Object.entries(records).map(([y,d])=>[+y,summary(d,m)]).filter(([,s])=>s)
   const max=Math.max(1,...bars.map(([,s])=>s.actual))
@@ -165,7 +155,7 @@ async function load(){
   const id=++seq
   const idx=regions.indexOf(locationName)
   $('report').hidden=true
-  period.disabled=yearField.disabled=other.disabled=true
+  period.disabled=yearField.disabled=true
   $('status').textContent='Pobieram dane · '+locationName+'…'
   let data
   if(idx>=0){
@@ -200,7 +190,7 @@ async function load(){
     $('status').append(retry)
   }
   period.disabled=false
-  yearField.disabled=other.disabled=!values
+  yearField.disabled=!values
   $('report').hidden=false
   selectYear(values?year:2026)
 
@@ -212,15 +202,13 @@ function yearsText(data,s){
   return ' · norma dobowa z '+min+(min===max?'':'–'+max)+' lat'
 }
 function show(m){
-  if(+other.value===year)other.value=''
-  for(const opt of other.options)opt.disabled=+opt.value===year
   $('headline').textContent=$('monthly').textContent=year
   period.options[0].textContent=year===2026?'Od stycznia':'Cały rok'
   selected=m
   period.value=m
   if(location.protocol.startsWith('http')){
     const url=new URL(location.href)
-    url.search=new URLSearchParams({miasto:locationName,miesiac:m+1,rok:year,...(other.value?{porownaj:other.value}:{})})
+    url.search=new URLSearchParams({miasto:locationName,miesiac:m+1,rok:year})
     history.replaceState(null,'',url)
   }
   const s=summary(current,m),dry=s.diff<0
