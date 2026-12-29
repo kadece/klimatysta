@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klimatysta • Opady w Polsce 2026</title>
+<meta name="description" content="Sprawdź, ile spadło deszczu i śniegu w Twoim mieście w 2026 roku na tle lat 1991–2020.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fa;color:#122d42;font:16px/1.5 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid #dfe7ed}
+main,nav{width:min(1120px,92%);margin:auto}
+nav,.row,.legend,.filters,nav b,a{display:flex;align-items:center;gap:12px}
+nav,.row{justify-content:space-between}
+nav{height:74px}
+nav b{font-size:23px;letter-spacing:-1px}
+a{color:#235674;text-underline-offset:4px;font-size:14px;display:inline-flex}
+nav a{text-decoration:none;font-weight:600}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4vw,42px);letter-spacing:-.05em;line-height:1.2}
+h2{font-size:20px;letter-spacing:-.03em}
+p,small,footer,details,.legend{color:#51697b;font-size:14px}
+.intro{margin:36px 0 25px;align-items:end;flex-wrap:wrap}
+.intro p{margin-top:7px;font-size:15px}
+label,.tag{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#51697b}
+select,button{cursor:pointer;color:inherit;font:inherit}
+select{display:block;font:600 16px system-ui;color:#122d42;padding:12px 30px 12px 14px;border:1px solid #cfdce5;background:white;border-radius:12px;margin-top:6px;max-width:100%}
+section,article,details{background:white;border:1px solid #dfe7ed;border-radius:20px;padding:26px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:37% 1fr;gap:18px}
+article{background:#dceffc;border:none;position:relative;overflow:hidden;padding-bottom:120px;isolation:isolate;color:#064979}
+.dry{background:#ffefd6;color:#89430f}
+.scene{position:absolute;width:100%;bottom:-1px;left:0;z-index:-1}
+article .tag,article p{color:inherit}
+#delta{font-size:clamp(44px,5vw,62px);font-weight:750;letter-spacing:-.055em;line-height:1.2;margin:16px 0 2px}
+#result{font-size:22px;letter-spacing:-.04em}
+#amount{margin-top:6px;font-size:16px}
+.legend{gap:20px;flex-wrap:wrap;margin:15px 0 4px;font-size:13px}
+.legend span:before{content:'';display:inline-block;width:19px;border-top:3px solid #097bd5;vertical-align:middle;margin-right:7px}
+.legend span+span:before{border-top:2px dashed #77899c}
+#chart{display:block;width:100%;height:206px}
+#range{font-size:13px;color:#51697b}
+#months{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-top:16px}
+button{border:1px solid transparent;background:transparent;border-radius:12px;padding:10px 0;font-size:13px;font-weight:600}
+button:hover,button[aria-pressed=true]{border-color:#2684cd;background:#edf6ff}
+button:disabled{opacity:.5;cursor:default}
+.bar{height:90px;display:flex;align-items:end;justify-content:center;position:relative;margin:10px 0;border-bottom:1px solid #c5d4de}
+.bar i{background:#3498e7;width:48%;border-radius:5px 5px 0 0}
+.bar i.low{background:#eca34d}
+.bar em{position:absolute;width:74%;border-top:2px dashed #354c5c}
+button small{font-size:12px}
+details{line-height:1.7}
+summary{cursor:pointer;color:#163d56;font-weight:650}
+details p{margin:12px 0}
+footer{padding:0 0 26px}
+#stamp{margin-bottom:18px}#status{margin:18px 0}
+[hidden],#status:empty{display:none}
+@media(max-width:850px){
+.grid{display:block}article{padding-bottom:26px}.scene{width:53%}
+#months{grid-template-columns:repeat(6,1fr)}
+.filters{width:100%}label:first-child{width:57%}label+label{width:43%}select{width:100%;padding-right:4px}
+}
+@media(max-width:560px){
+nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
+.intro{margin:22px 0 16px}article,section,details{padding:17px;border-radius:16px}
+.scene{width:45%}article{padding-bottom:53px}
+#amount{font-size:14px}.row{align-items:start;flex-direction:column;gap:6px}
+.legend{gap:10px;font-size:12px}#months{gap:2px}.bar{height:64px}button small{font-size:11px}
+}
+</style>
+<header><nav><b><svg width="35" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#107dda" d="M18 1C13 10 2 17 2 25a16 15 0 0032 0C34 17 23 10 18 1"/><path d="M4 23q7-6 14 0t14 0M6 30q6-5 12 0t12 0" fill="none" stroke="white" stroke-width="2.5"/></svg>Klimatysta</b><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
+<main>
+<div class="row intro"><div><h1>Opady w Polsce · 2026</h1><p>Sprawdź, jak dużo padało na tle lat 1991–2020.</p></div>
+<div class="filters"><label>Miasto<select id="city"></select></label><label>Okres<select id="period"></select></label></div></div>
+<p id="status" role="status">Pobieram dane o opadach…</p>
+<div id="report" hidden>
+<div class="grid">
+<article id="card" aria-live="polite">
+<div class="tag" id="place"></div><div id="delta"></div><h2 id="result"></h2><p id="amount"></p>
+<svg class="scene" viewBox="0 0 420 146" aria-hidden="true">
+<g id="cloud" fill="white"><path d="M260 56a23 23 0 010-46q12 0 19 7a34 34 0 0163 12a14 14 0 010 28Z"/><path stroke="#369ee5" stroke-width="4" stroke-linecap="round" d="M265 70l-6 12m29-12-6 12m29-12-6 12m29-12-6 12m-53 10-6 12m29-12-6 12"/></g>
+<circle id="sun" cx="316" cy="61" r="44" fill="#ffb940"/>
+<path fill="currentColor" opacity=".17" d="M0 75Q67 44 179 90T420 62V146H0Z"/>
+<path fill="currentColor" opacity=".36" d="M0 116Q120 129 246 88T420 98V146H0Z"/>
+<path fill="currentColor" opacity=".7" d="M0 94Q75 77 191 119T420 99V146H0Z"/>
+<path fill="currentColor" d="M0 140Q82 108 200 130T420 115V146H0Z"/>
+</svg></article>
+<section><div class="row"><h2>Suma opadów narastająco</h2><span id="range"></span></div>
+<div class="legend"><span id="observed"></span><span id="baseline"></span></div>
+<svg id="chart" role="img" aria-label="Przebieg sum opadów w milimetrach"></svg></section>
+</div>
+<section><div class="row"><h2>Miesiące 2026</h2><p>Wysokość słupka w mm · kreska oznacza normę · * niepełny miesiąc</p></div><div id="months"></div></section>
+<p id="stamp"></p>
+</div>
+<details id="metoda"><summary>Skąd pochodzą dane i jak liczymy normę?</summary>
+<p>Sumujemy opady deszczu i śniegu w przeliczeniu na wodę. Jeden milimetr to litr wody na metr kwadratowy. Dane ERA5 są oszacowaniem dla siatki o rozdzielczości około 25 km. Lokalny deszczomierz może wskazać inną wartość.</p>
+<p>Porównujemy sumę z 2026 r. ze średnią sum z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
+<p>Niebieski słupek oznacza opady równe normie lub wyższe, pomarańczowy niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
+<footer>Dane: <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo</a> · ERA5 / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
+</main>
+<script type="module" src="app.mjs"></script>
+</html>
