@@ -1,0 +1,14 @@
+name: Pokrywa śnieżna
+on:
+  workflow_dispatch:
+  push:
+    paths: ['snow.py','.github/workflows/snow.yml']
+permissions:
+  contents: read
+jobs:
+  snow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests netCDF4 shapely pyproj
+      - run: python -u snow.py
