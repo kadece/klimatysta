@@ -45,3 +45,21 @@
   .filters>label:nth-child(3){grid-column:2;grid-row:2}
   .filters{grid-template-columns:1fr 1.4fr}
 }
+
+#comparison{padding:16px 22px;background:#f0f7ff;border:1px solid #a7c8e7;border-radius:16px}
+#comparison .compareHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#comparison h2{font-size:18px}
+#other{width:auto;margin:0;padding:9px 24px 9px 12px;font-size:15px}
+#versus{margin-top:14px;padding-top:14px;border-top:1px solid #bfd7ec}
+#versus p{margin-top:10px;color:#143f65;font-size:15px}
+.pairRow{display:grid;grid-template-columns:46px 1fr 94px;gap:10px;align-items:center;font-size:14px}
+.pairRow+.pairRow{margin-top:7px}
+.pairRow strong{text-align:right}
+.pairRow span{background:#dce8f4;border-radius:4px}
+.pairRow i{display:block;height:11px;background:#147bc2;border-radius:4px}
+.pairRow+.pairRow i{background:#627f99}
+@media(max-width:560px){
+  #comparison{padding:15px}
+  #other{width:100%}
+  .pairRow{grid-template-columns:38px 1fr 83px;gap:6px}
+}

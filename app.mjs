@@ -1,5 +1,5 @@
 import {cell} from './cells.mjs'
-import {series,years,ranking} from './years.mjs'
+import {series,years,ranking,compare} from './years.mjs'
 import {summary,date,today} from './rain.mjs'
 import {towns,provinces} from './towns.mjs'
 import {shapes} from './shapes.mjs'
@@ -121,6 +121,43 @@ function selectYear(y,m=selected,scroll=false){
   if(scroll)document.querySelector('.intro').scrollIntoView()
 }
 yearField.onchange=()=>selectYear(+yearField.value)
+const other=$('other')
+for(const y of years)other.add(new Option(y,y))
+if(years.includes(+q.get('porownaj')))other.value=q.get('porownaj')
+other.onchange=renderComparison
+
+function renderComparison(){
+  if(+other.value===year||yearField.disabled)other.value=''
+  for(const opt of other.options)opt.disabled=+opt.value===year
+  other.disabled=yearField.disabled
+  const panel=$('versus')
+  panel.hidden=!other.value
+  panel.replaceChildren()
+  $('compareScope').textContent=locationName+' · '+(selected<0?'Od stycznia':months[selected])+' '+year
+  if(location.protocol.startsWith('http')){
+    const url=new URL(location.href)
+    url.search=new URLSearchParams({miasto:locationName,miesiac:selected+1,rok:year})
+    if(other.value)url.searchParams.set('porownaj',other.value)
+    history.replaceState(null,'',url)
+  }
+  if(!other.value)return
+  const pair=compare(records,year,+other.value,selected)
+  if(!pair){panel.textContent='Brak wspólnych danych.';return}
+  const {left:a,right:b,delta}=pair
+  const peak=Math.max(a.actual,b.actual,.01)
+  $('compareScope').textContent=locationName+' · '+day(a.start)+' – '+day(a.start+a.n-1)+' w obu latach'+(a.gaps?' · pominięte dni: '+a.gaps:'')
+  for(const [y,s] of [[year,a],[+other.value,b]]){
+    const row=document.createElement('div')
+    row.className='pairRow'
+    row.innerHTML='<b>'+y+'</b><span><i style="width:'+100*s.actual/peak+'%"></i></span><strong>'+fmt(s.actual)+' mm</strong>'
+    panel.append(row)
+  }
+  const note=document.createElement('p')
+  note.textContent=Math.abs(delta)<.00001?'W obu latach spadło tyle samo opadów.':
+    'W '+year+' r. spadło o '+(Math.abs(delta)<.05?'mniej niż 0,1':fmt(Math.abs(delta)))+' mm'+(b.actual?' ('+fmt(Math.abs(100*delta/b.actual))+'%)':'')+(delta>0?' więcej':' mniej')+' niż w '+other.value+' r.'
+  panel.append(note)
+}
+
 function historyPanel(m){
   $('historyTitle').textContent=(m<0?'Sumy roczne':months[m])+' · '+locationName+' · 1991–2026'
   const bars=Object.entries(records).map(([y,d])=>[+y,summary(d,m)]).filter(([,s])=>s)
@@ -206,11 +243,7 @@ function show(m){
   period.options[0].textContent=year===2026?'Od stycznia':'Cały rok'
   selected=m
   period.value=m
-  if(location.protocol.startsWith('http')){
-    const url=new URL(location.href)
-    url.search=new URLSearchParams({miasto:locationName,miesiac:m+1,rok:year})
-    history.replaceState(null,'',url)
-  }
+  renderComparison()
   const s=summary(current,m),dry=s.diff<0
   $('place').textContent=locationName+' · '+(m<0?year:months[m]+' '+year)
   $('range').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+(s.n<s.length?' • część okresu':'')
