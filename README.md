@@ -4,19 +4,19 @@ Opady w 1026 miastach i 16 województwach w 2026 roku. Wybierz miesiąc lub okre
 
 ## Dane
 
-[Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), ERA5 / Copernicus, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Suma dobowa precipitation_sum w mm, strefa Europe/Warsaw. Reanaliza dla siatki ok. 25 km z opóźnieniem ok. 5 dni. To oszacowania dla okolicy miasta. Nie należy ich interpretować jako średnich wojewódzkich.
+[Open-Meteo](https://github.com/open-meteo/open-data), ERA5 / Copernicus, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Opady dobowe w mm. Okno 24 godzin od 23:00 UTC poprzedniego dnia odpowiada stałemu przesunięciu UTC+1 użytemu przy początkowym pobraniu. Reanaliza dla siatki ok. 25 km z opóźnieniem ok. 5 dni. To oszacowania dla okolicy miasta. Nie należy ich interpretować jako średnich wojewódzkich.
 
 Norma to średnia sum za taki sam okres w każdym z 30 lat 1991–2020. Pełny luty obejmuje także 29 lutego w latach przestępnych. Odchylenie procentowe to 100 × (suma − norma) / norma. Przy zerowej normie pokazujemy tylko różnicę w mm. Dane norm w pliku JSON to sumy z 30 lat w dziesiątych częściach mm, a dane bieżące to mm.
 
 ## Uruchomienie
 
-Statyczna strona bez kompilacji. GitHub Pages z gałęzi main, katalog główny. Lokalnie uruchom `python3 -m http.server 8000`. Testy i aktualizacja wymagają Node 22 lub nowszego, odpowiednio `node --test` i `node update.mjs`.
+Statyczna strona bez kompilacji. GitHub Pages z gałęzi main, katalog główny. Lokalnie uruchom `python3 -m http.server 8000`. Do uruchomienia testów służy `node --test` (Node 22+). Do aktualizacji potrzebny jest również Python z pakietami `pip install omfiles==1.2.0 numpy fsspec aiohttp requests`. Uruchom `node update.mjs`.
 
-GitHub Actions sprawdza dane codziennie o 09:21 UTC. Normy liczone są przy pierwszym pobraniu. Przy zmianie współrzędnych usuń odpowiedni wpis w data.json i uruchom workflow ponownie. Strona czyta aktualny data.json z gałęzi main niezależnie od wdrożeń Pages. W razie braku świeżych danych pyta bezpośrednio Open-Meteo i zapisuje wynik lokalnie. Braki wewnątrz szeregu powodują odrzucenie aktualizacji.
+GitHub Actions sprawdza dane codziennie o 09:21 UTC. Z publicznych plików OM na AWS pobiera wycinki siatki dla Polski. Pliki historyczne i zakończone okresy są przechowywane w pamięci podręcznej Actions. Dwa najnowsze bloki 21-dniowe są odświeżane przy każdym przebiegu. Jeśli brakuje doby w środku szeregu, zakres się skrócił lub testy wykryły błąd, opublikowany zestaw zostaje zachowany.
 
 ## Miasta i regiony
 
-Katalog obejmuje 1026 miast. Wpisz początek nazwy (także bez polskich znaków) lub wybierz województwo na mapie. GitHub Actions aktualizuje codziennie wspólny plik dla 18 stolic województw i Łomży. Dla pozostałych miast przeglądarka odpytuje Open-Meteo przy wyborze, zachowuje normy i odświeża dane po zmianie dnia. Wymaga to dostępu do sieci i podlega limitom publicznego API.
+1026 miast korzysta z 560 punktów siatki ERA5. Wpisz początek nazwy (także bez polskich znaków) lub wybierz województwo na mapie. Współrzędne zaokrąglamy do najbliższego punktu co 0,25°. Miasta z tym samym punktem mają identyczne wyniki. Przeglądarka pobiera odpowiedni plik z katalogu `grid`, bez wywoływania API pogodowego. Nazwa pliku odpowiada szerokości geograficznej pomnożonej przez 4, klucz w pliku to długość pomnożona przez 4. Zachowujemy data.json dla starszych wersji HTML.
 
 Katalog towns.mjs jest adaptacją [polish-cities 2026.0.2](https://github.com/jarekosm/polish-cities) Jarosława Osmólskiego, GUS i © [autorzy OpenStreetMap](https://www.openstreetmap.org/copyright), udostępnioną na [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Nazwy powtarzające się rozróżnia województwo. Dla 18 stolic zachowujemy dotychczasowe współrzędne.
 

@@ -19,6 +19,11 @@ with sync_playwright() as pw:
         page.route('http://127.0.0.1:*/regions.json',lambda route:route.fulfill(json=fixture))
     page.goto(f'http://127.0.0.1:{server.server_port}')
     expect(page.locator('#place')).to_contain_text('Warszawa')
+    for name in ['Zakopane','Hel','Suwałki','Łomża','Kłodzko']:
+        page.locator('#city').fill(name)
+        page.locator('#city').press('Enter')
+        expect(page.locator('#place')).to_contain_text(name)
+        expect(page.locator('#stamp')).to_contain_text('ERA5')
     page.locator('#city').fill('lodz')
     page.locator('#city').press('Enter')
     expect(page.locator('#place')).to_contain_text('Łódź')

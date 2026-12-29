@@ -1,6 +1,7 @@
-import {cities,refresh,summary,date,today} from './rain.mjs'
+import {summary,date,today} from './rain.mjs'
 import {towns,provinces} from './towns.mjs'
 import {shapes} from './shapes.mjs'
+import {cityReader} from './grid-data.mjs'
 const $ = id=>document.getElementById(id)
 const months='Styczeń Luty Marzec Kwiecień Maj Czerwiec Lipiec Sierpień Wrzesień Październik Listopad Grudzień'.split(' ')
 const short=i=>months[i].slice(0,3)
@@ -11,8 +12,6 @@ const day=i=>date(i).slice(5).split('-').reverse().join('.')
 const citySelect=$('city'), period=$('period'), matches=$('matches')
 const q=new URLSearchParams(location.search)
 const olsztyn='Olsztyn (warmińsko-mazurskie)'
-const original=name=>name===olsztyn?'Olsztyn':name
-for(const name of names) cities[original(name)]??=towns[name]
 const regions=provinces.map(n=>'woj. '+n)
 const options=[...regions,...names]
 const initial=q.get('miasto')==='Olsztyn'?olsztyn:q.get('miasto')
@@ -71,7 +70,7 @@ let selected=Number(q.get('miesiac'))-1
 if(!Number.isInteger(selected)||selected<0||selected>11)selected=-1
 period.value=selected
 let current,seq=0,regionalData={}
-const embedded = {}
+const embeddedGrid = {}
 const embeddedRegions = {}
 async function readFile(file,fallback){
   for(const url of ['https://raw.githubusercontent.com/kadece/klimatysta/main/'+file,'./'+file]){
@@ -83,7 +82,7 @@ async function readFile(file,fallback){
   }
   return fallback
 }
-const cache=readFile('data.json',embedded)
+let readCity=cityReader(readFile,embeddedGrid)
 async function loadRegions(){
   const data=await readFile('regions.json',embeddedRegions)
   if(!provinces.every(n=>data[n]?.rain?.length&&data[n]?.norm?.length===365)){
@@ -96,7 +95,7 @@ async function loadRegions(){
 }
 let regionPromise=loadRegions()
 async function load(){
-  const id=++seq,city=original(locationName)
+  const id=++seq
   const idx=regions.indexOf(locationName)
   $('report').hidden=true
   period.disabled=true
@@ -106,37 +105,20 @@ async function load(){
     await regionPromise
     data=regionalData[provinces[idx]]
   }else{
-    data=(await cache)[city] || embedded[city]
-    try{
-      const local=JSON.parse(localStorage.getItem('era5:'+city))
-      if(local && (!data || local.checked>data.checked))data=local
-    }catch{}
+    data=await readCity(locationName)
   }
   if(id!==seq)return
   $('status').textContent=''
-  if(!data || (idx<0 && data.checked<today() && data.rain.length<365)){
-    $('status').textContent='Aktualizuję dane…'
-    try{
-      if(idx>=0){
-        regionPromise=loadRegions()
-        await regionPromise
-        data=regionalData[provinces[idx]]
-        if(!data)throw Error()
-      }else{
-        data=await refresh(city,data)
-        try{localStorage.setItem('era5:'+city,JSON.stringify(data))}catch{}
-      }
-      if(id!==seq)return
-      $('status').textContent=''
-    }catch{
-      if(id!==seq)return
-      $('status').textContent=data?'Aktualizacja niedostępna. Pokazuję ostatnie zapisane dane.':'Nie udało się pobrać danych. '
-      const retry=document.createElement('button')
-      retry.textContent='Spróbuj ponownie'
-      retry.onclick=load
-      $('status').append(retry)
-      if(!data)return
+  if(!data){
+    $('status').textContent='Nie udało się pobrać danych. '
+    const retry=document.createElement('button')
+    retry.textContent='Spróbuj ponownie'
+    retry.onclick=()=>{
+      if(idx>=0)regionPromise=loadRegions()
+      load()
     }
+    $('status').append(retry)
+    return
   }
   current=data
   period.disabled=false
@@ -249,6 +231,7 @@ let checkedDay=today()
 setInterval(()=>{
   if(checkedDay!==today()){
     checkedDay=today()
+    readCity=cityReader(readFile,embeddedGrid)
     regionPromise=loadRegions()
     load()
   }
