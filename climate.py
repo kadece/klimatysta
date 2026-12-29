@@ -82,13 +82,13 @@ def calculate(year):
     if metric=='sun':sunshine(a,year)
     h=a.reshape(25,42,-1,24)
     daily=h.sum(axis=3) if metric=='sun' else h.mean(axis=3)
+    lo,hi={'sun':(-.01,19),'wind':(0,170),'temp':(-60,55)}[metric]
+    assert lo<=daily.min() and daily.max()<=hi
     if calendar.isleap(year):
         daily[:,:,58]=(daily[:,:,58]+daily[:,:,59])/(1 if metric=='sun' else 2)
         daily=np.delete(daily,59,axis=2)
     matrix=np.vstack([daily[ys-196,xs-56],w @ daily.reshape(1050,-1)])
     print(year,matrix.shape,matrix.min(),matrix.mean(),matrix.max(),flush=True)
-    lo,hi={'sun':(-.01,19),'wind':(0,170),'temp':(-60,55)}[metric]
-    assert lo<=matrix.min() and matrix.max()<=hi
     return np.rint(matrix*100).astype(int)
 
 end=min(991,max(int(f.split('chunk_')[1].split('.')[0]) for f in listing(fields[0]+'/') if 'chunk_' in f))
