@@ -2,7 +2,7 @@ export const cities = {
   Warszawa:[52.23,21.01], Białystok:[53.13,23.16], Bydgoszcz:[53.12,18],
   Gdańsk:[54.35,18.65], 'Gorzów Wielkopolski':[52.73,15.24],
   Katowice:[50.26,19.02], Kielce:[50.87,20.63], Kraków:[50.06,19.94],
-  Lublin:[51.25,22.57], Łódź:[51.76,19.46], Olsztyn:[53.78,20.48],
+  Lublin:[51.25,22.57], Łódź:[51.76,19.46], Łomża:[53.1826,22.0589], Olsztyn:[53.78,20.48],
   Opole:[50.67,17.92], Poznań:[52.41,16.93], Rzeszów:[50.04,22],
   Szczecin:[53.43,14.55], Toruń:[53.01,18.61], Wrocław:[51.11,17.04],
   'Zielona Góra':[51.94,15.51]
