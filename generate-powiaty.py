@@ -57,14 +57,14 @@ def main():
         'export const powiatShapes=[\n'
         + ',\n'.join(json.dumps(s, ensure_ascii=False, separators=(',', ':')) for s in shapes)
         + '\n]\n',
-        encoding='utf-8')
+        encoding='utf-8', newline='\n')
     rows = [[t, labels[t], woj_of(t)] for t in tercs]
     Path('powiats.mjs').write_text(
         '// Powiaty: PRG GUGiK (CC BY 4.0). Kolejnosc zgodna z powiat-shapes.mjs. Jeden powiat na linie.\n'
         'export const powiats=[\n'
         + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows)
         + '\n]\n',
-        encoding='utf-8')
+        encoding='utf-8', newline='\n')
     print('powiat-shapes.mjs: %.2f MB' % (Path('powiat-shapes.mjs').stat().st_size / 1e6))
     print('powiats.mjs: %.2f MB' % (Path('powiats.mjs').stat().st_size / 1e6))
     print('suma pol powiatow (stopnie^2, pogladowo): %.1f' % total_area)

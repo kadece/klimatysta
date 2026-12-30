@@ -49,7 +49,7 @@ def main():
     for i, t in enumerate(tercs):
         entry = json.dumps(t, ensure_ascii=False) + ':' + json.dumps(weights[t], separators=(',', ':'))
         lines.append(('{' if i == 0 else '') + entry + (',' if i < len(tercs) - 1 else '}'))
-    Path('powiat-weights.json').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    Path('powiat-weights.json').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
     print('powiat-weights.json: %.2f MB' % (Path('powiat-weights.json').stat().st_size / 1e6))
     print('pokrycie: min %.4f max %.4f' % (min(covs), max(covs)))
     print('komorek/powiat: min %d med %.0f max %d' % (min(ncells), float(np.median(ncells)), max(ncells)))
