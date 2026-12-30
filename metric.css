@@ -41,3 +41,48 @@ body[data-metric=snow] #result{max-width:70%}
 }
 #gauge span{overflow-wrap:anywhere}
 #card .scene{max-height:132px}
+
+#metrics a{padding-inline:15px}
+#overview{padding:0;overflow:hidden;font-variant-numeric:tabular-nums}
+#overview header{padding:24px 28px;background:#153e61;color:white}
+#overview h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.04em}
+#overview header p{color:#e1effb;margin-top:6px}
+#overview header .caution{color:#ffdc95}
+#overview>p{padding:16px 28px;background:#f8fbff}
+#overview button,#pager button{background:#e8f3ff;color:#154f83;padding:8px 12px}
+#overview button{margin:12px}
+.reportRow{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center;gap:18px;padding:20px 28px;border-bottom:1px solid #e1eaf2}
+.reportRow a,.reportRow strong{font-size:18px;font-weight:700;letter-spacing:-.025em}
+.reportRow a{color:#144f81}
+.reportRow b,.reportRow small{display:block;margin-top:4px}
+.reportRow b{font-size:17px}
+.miniScale{display:flex;gap:4px}
+.miniScale i{height:11px;flex:1;border-radius:4px}
+.miniScale .marked{outline:2px solid #132f48;outline-offset:2px}
+.spark svg{display:block;width:100%}
+.spark div{display:flex;justify-content:space-between;font-size:12px;color:#41596c}
+.overviewPage #jump,.overviewPage .filters label[hidden]{display:none}
+.overviewPage .filters{max-width:740px}
+.overviewPage .filters:has(#period):has(label[hidden]){grid-template-columns:1fr 105px;max-width:505px}
+.mapgrid:has(#pager:not([hidden])){align-items:start}
+.mapTable{min-width:0}
+#pager:not([hidden]){display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:12px}
+#pager button:disabled{opacity:.42;cursor:default}
+#countyFilter{width:100%;border:1px solid #ccdce8;font:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+#list td:first-child button{overflow-wrap:anywhere}
+@media(max-width:850px){
+  .reportRow{grid-template-columns:1fr 1fr}
+  .spark,.miniScale{grid-column:1/-1;width:100%;max-width:440px}
+  .mapgrid{gap:0}
+}
+@media(max-width:600px){
+  #metrics a{padding-inline:4px}
+  #overview header,#overview>p,.reportRow{padding:16px}
+  .reportRow{grid-template-columns:1fr;gap:8px}
+  .reportRow a,.reportRow strong{font-size:17px}
+  .reportRow b{font-size:16px}
+  .miniScale{margin:6px 0}
+  .overviewPage .filters:has(label[hidden]) .search{grid-column:1/-1}
+  .overviewPage .filters:has(label[hidden]) label:has(#year){grid-column:1/-1}
+  #list td:nth-child(4){overflow-wrap:anywhere}
+}

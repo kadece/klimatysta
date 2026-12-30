@@ -87,13 +87,14 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </style>
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="years.css?v=5">
-<link rel="stylesheet" href="metric.css?v=6">
+<link rel="stylesheet" href="metric.css?v=7">
 <header><nav><b><img src="favicon.svg" alt="" width="39" height="39">Klimatysta</b><a id="jump" href="#atlas">Mapa Polski ↓</a><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
 <main>
 <div role="navigation" aria-label="Parametr pogodowy" id="metrics"></div>
 <div class="row intro"><div><h1><span id="title">Opady</span> w Polsce · <span id="headline">2026</span></h1><p>Sprawdź, jak wybrany okres wypada na tle normy wieloletniej z lat 1991–2020.</p></div>
 <div class="filters"><div class="search"><label>Miasto lub województwo<input type="search" autocomplete="off" id="city" placeholder="Wpisz nazwę" aria-controls="matches"></label><div id="matches" hidden></div></div><label>Rok<select id="year"></select></label><label>Okres<select id="period"></select></label></div></div>
 <p id="status" role="status">Pobieram dane…</p>
+<section id="overview" aria-live="polite" hidden></section>
 <div id="report" hidden>
 <section id="comparison" aria-labelledby="compareTitle">
 <div class="compareHead"><div><h2 id="compareTitle">Porównaj z innym rokiem</h2><p id="compareScope"></p></div>
@@ -134,7 +135,10 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <div class="mapgrid"><div>
 <svg id="map" viewBox="0 0 620 590" aria-label="Mapa województw"></svg>
 <div class="scale" id="scale"></div></div>
+<div class="mapTable">
+<input id="countyFilter" type="search" aria-label="Filtruj powiaty" placeholder="Szukaj powiatu lub województwa" hidden>
 <table id="list"><thead><tr><th id="maptop">Województwo</th><th id="measure">Opad (mm)</th><th id="ref">Norma (mm)</th><th>Zmiana</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="pager" hidden><button id="prevPage">‹ Wstecz</button><span id="pageInfo" aria-live="polite"></span><button id="nextPage">Dalej ›</button></div></div>
 </div>
 <p>Kliknij województwo lub powiat na mapie albo w tabeli, żeby zobaczyć jego wykresy. <span id="mapInfo">Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</span></p>
 </section>
@@ -152,5 +156,5 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Szary słupek oznacza wynik wokół normy. Im mocniejszy kolor, tym większe odchylenie. Dla temperatury i słońca pomarańcz oznacza wartości wyższe, dla pozostałych parametrów niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 i ERA5-Land / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs?v=10"></script>
+<script type="module" src="app.mjs?v=11"></script>
 </html>

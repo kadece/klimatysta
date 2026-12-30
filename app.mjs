@@ -1,3 +1,4 @@
+import {renderReport} from './reports.mjs'
 import {scaleFor,spread,level} from './scale.mjs'
 import {snowCell} from './snow-cells.mjs'
 import {cell} from './cells.mjs'
@@ -18,6 +19,8 @@ const signed=n=>n===0?'0':(n>0?'+':'−')+(Math.abs(n)<.05?'<0,1':fmt(Math.abs(n
 const day=i=>date(i).slice(5).split('-').reverse().join('.')
 const citySelect=$('city'), period=$('period'), matches=$('matches')
 const q=new URLSearchParams(location.search)
+const view=q.get('parametr')
+const isTrend=view==='trend',overview=isTrend||view==='summary'
 const metric=Object.hasOwn(metrics,q.get('parametr'))?q.get('parametr'):'rain'
 const [title,u,,,minTitle,maxTitle,chartTitle]=metrics[metric]
 const isRain=metric==='rain',temp=metric==='temp',mean=temp||metric==='wind'
@@ -61,11 +64,11 @@ if(snow){
   mapLevelSel.value=mapLevel
   mapLevelSel.onchange=()=>{mapLevel=mapLevelSel.value;renderComparison();drawMap()}
 }
-const tabs=Object.entries(metrics).map(([key,[name]])=>{
+const tabs=Object.entries({...metrics,summary:["Podsumowanie"],trend:["Trend"]}).map(([key,[name]])=>{
   const a=document.createElement('a')
   a.textContent=name
   a.dataset.key=key
-  if(key===metric)a.setAttribute('aria-current','page')
+  if(key===(overview?view:metric))a.setAttribute('aria-current','page')
   return a
 })
 $('metrics').replaceChildren(...tabs)
@@ -73,6 +76,10 @@ function tabURLs(){
   for(const a of tabs){
     const url=new URL(location.href)
     url.searchParams.set('parametr',a.dataset.key)
+    if(url.searchParams.get('miasto')?.startsWith('pow. ')&&!['snow','summary','trend'].includes(a.dataset.key)){
+      const parent=powiats.find(p=>p[1]===url.searchParams.get('miasto'))
+      if(parent)url.searchParams.set('miasto','woj. '+parent[2])
+    }
     a.href=url
   }
 }
@@ -84,7 +91,7 @@ const powiatIndex=new Map(powiats.map((p,i)=>[p[1],i]))
 const regionOf=n=>towns[n]?provinces[towns[n][2]]:powiatIndex.has(n)?'powiat · '+powiats[powiatIndex.get(n)][2]:'średnia obszarowa'
 const MLEN=[31,28,31,30,31,30,31,31,30,31,30,31]
 const MSTART=[0];for(let i=0;i<11;i++)MSTART.push(MSTART[i]+MLEN[i])
-const options=[...regions,...names,...(snow?powiats.map(p=>p[1]):[])]
+const options=[...regions,...names,...(snow||overview?powiats.map(p=>p[1]):[])]
 const initial=q.get('miasto')==='Olsztyn'?olsztyn:q.get('miasto')
 let locationName=options.includes(initial)?initial:'Warszawa'
 citySelect.value=locationName
@@ -166,7 +173,7 @@ async function loadRegions(){
   $('retryMap').hidden=true
   regionalData=data
   for(const n of provinces)regionalData[n].regional=true
-  drawMap()
+  if(!overview)drawMap()
 }
 const yearField=$('year')
 for(const y of years){
@@ -279,26 +286,28 @@ function historyPanel(m){
 }
 
 const climateCache=new Map()
-async function climate(key){
-  if(!climateCache.has(key)){
-    const request=Promise.all([archiveClimate('now'),archiveClimate(key)]).then(([latest,past])=>climateSeries(metric,latest?.[key],past))
-    climateCache.set(key,request)
+async function climate(key,kind=metric){
+  const cacheKey=kind+key
+  if(!climateCache.has(cacheKey)){
+    const request=Promise.all([archiveClimate('now',kind),archiveClimate(key,kind)]).then(([latest,past])=>climateSeries(kind,latest?.[key],past))
+    climateCache.set(cacheKey,request)
   }
-  const result=await climateCache.get(key)
-  if(!result)climateCache.delete(key)
+  const result=await climateCache.get(cacheKey)
+  if(!result)climateCache.delete(cacheKey)
   return result
 }
-async function archiveClimate(key){
-  const path='climate/'+metric+'/'+key+'.json'
+async function archiveClimate(key,kind=metric){
+  const path='climate/'+kind+'/'+key+'.json'
   if(!archives.has(path))archives.set(path,readFile(path,null))
   const result=await archives.get(path)
   if(!result)archives.delete(path)
   return result
 }
 
-let regionPromise=isRain?loadRegions():null
+let regionPromise=isRain&&!overview?loadRegions():null
 async function load(){
   const id=++seq
+  if(overview)return loadOverview(id)
   const idx=regions.indexOf(locationName)
   const pidx=snow?powiatIndex.get(locationName):undefined
   $('report').hidden=true
@@ -500,11 +509,29 @@ async function drawPowiatMap(token){
     const tip=r.label+' ('+r.woj+') · '+fmt(r.actual)+' '+u+' · norma '+fmt(r.normal)+' '+u+' · '+signed(r.diff)+' '+u+' · '+(grades[levels[i]]??'Brak oceny')
     return '<g role="button" aria-label="'+tip+'" aria-pressed="'+(i===active)+'" tabindex="0" data-i="'+i+'"><title>'+tip+'</title><path d="'+path+'" fill="'+fill+'"/></g>'
   }).join('')
-  $('rows').innerHTML=order.map(i=>{
+  const filter=$('countyFilter')
+  filter.hidden=$('pager').hidden=false
+  const query=()=>clean(filter.value)
+  if(active>=0&&!clean(rows[active].label+' '+rows[active].woj).includes(query()))filter.value=''
+  const filtered=()=>order.filter(i=>clean(rows[i].label+' '+rows[i].woj).includes(query()))
+  const size=10
+  let page=Math.max(0,Math.floor(filtered().indexOf(active)/size))
+  function showPage(){
+    const items=filtered(),offset=page*size
+    $('prevPage').disabled=page===0
+    $('nextPage').disabled=offset+size>=items.length
+    $('pageInfo').textContent=items.length?(offset+1)+'–'+Math.min(offset+size,items.length)+' z '+items.length:'Brak wyników'
+    $('rows').innerHTML=items.slice(offset,offset+size).map(i=>{
     const r=rows[i]
     return '<tr class="'+(i===active?'active':'')+'"><td><button data-i="'+i+'">'+r.label+'</button></td><td>'+fmt(r.actual)+'</td><td>'+fmt(r.normal)+'</td><td title="'+(grades[levels[i]]??'Brak oceny')+'" style="border-right:5px solid '+(colors[levels[i]]??'transparent')+'">'+signed(r.diff)+' '+u+'</td></tr>'
   }).join('')
-  for(const el of $('atlas').querySelectorAll('[data-i]')){
+    for(const button of $('rows').querySelectorAll('button'))button.onclick=()=>choose(powiats[button.dataset.i][1],true)
+  }
+  filter.oninput=()=>{page=0;showPage()}
+  $('prevPage').onclick=()=>{page--;showPage()}
+  $('nextPage').onclick=()=>{page++;showPage()}
+  showPage()
+  for(const el of $('map').querySelectorAll('[data-i]')){
     el.onclick=()=>choose(powiats[el.dataset.i][1],true)
     if(el.tagName==='g')el.onkeydown=e=>{
       if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}
@@ -514,6 +541,7 @@ async function drawPowiatMap(token){
 
 async function drawMap(){
   const token=++mapToken
+  $('countyFilter').hidden=$('pager').hidden=true
   $('firstMapYear').hidden=true
   if(snow&&mapLevel==='powiaty')return drawPowiatMap(token)
   $('mapTitle').textContent=title+' w województwach'
@@ -600,6 +628,76 @@ $('retryMap').onclick=()=>{
 $('mode').onchange=drawMap
 period.onchange=()=>show(+period.value)
 window.onresize=()=>{if(!$('report').hidden)plot(summary(current,selected))}
+let start=years.includes(+q.get('od'))&&+q.get('od')<2026?+q.get('od'):2024
+if(overview){
+  const name=isTrend?'Trend':'Podsumowanie'
+  document.title='Klimatysta · '+name
+  document.body.classList.add('overviewPage')
+  $('atlas').hidden=$('jump').hidden=true
+  document.querySelector('.intro h1').textContent=name
+  document.querySelector('.intro p').textContent=isTrend?'Jak zmieniała się pogoda w wybranych latach do 2026 roku?':'Jak wypadł wybrany rok na tle normy wieloletniej z lat 1991–2020?'
+  document.querySelector('.search label').firstChild.textContent='Miasto, województwo lub powiat'
+  period.parentElement.hidden=!isTrend
+  if(isTrend){
+    period.parentElement.firstChild.textContent='Zakres'
+    period.replaceChildren(...[3,5,10,20,30].map(n=>new Option('Ostatnie '+n+(n===3?' lata':' lat'),2027-n)),new Option('Własny','custom'))
+    period.value=[...period.options].some(o=>+o.value===start)?String(start):'custom'
+    yearField.parentElement.firstChild.textContent='Od roku'
+    yearField.options[0].disabled=true
+    yearField.value=start
+    period.onchange=()=>{
+      if(period.value==='custom'){yearField.focus();return}
+      start=+period.value
+      yearField.value=start
+      load()
+    }
+  }
+  yearField.onchange=()=>{
+    if(isTrend){start=+yearField.value;period.value='custom'}
+    else year=+yearField.value
+    load()
+  }
+}
+async function reportData(kind,place){
+  const idx=regions.indexOf(place),pi=powiatIndex.get(place)
+  if(kind!=='rain'){
+    const key=idx>=0?'p'+idx:pi!=null?powiats[pi][0]:kind==='snow'?snowCell(place):cell(place).join('_')
+    return climate(key,kind)
+  }
+  if(idx>=0){
+    if(!regionPromise)regionPromise=loadRegions()
+    const [,archiveData]=await Promise.all([regionPromise,archive('province-'+idx)])
+    const currentData=regionalData[provinces[idx]]
+    if(!currentData)regionPromise=null
+    return currentData&&archiveData?series(currentData,archiveData):null
+  }
+  const [lat,lon]=cell(place)
+  const [latest,past]=await Promise.all([readCity(place),archive(lat)])
+  return latest&&past?.[lon]?series(latest,past[lon]):null
+}
+async function loadOverview(id){
+  const place=locationName,county=powiatIndex.has(place)
+  const first=county?1950:1941
+  for(const opt of yearField.options)opt.disabled=+opt.value<first||isTrend&&+opt.value===2026
+  if(isTrend&&start<first)start=first
+  if(!isTrend&&year<first)year=first
+  yearField.value=isTrend?start:year
+  const url=new URL(location.href)
+  url.search=new URLSearchParams({parametr:view,miasto:place,rok:year})
+  if(isTrend)url.searchParams.set('od',start)
+  history.replaceState(null,'',url)
+  tabURLs()
+  $('overview').hidden=true
+  $('status').textContent='Pobieram dane · '+place+'…'
+  const keys=county?['snow']:Object.keys(metrics)
+  const sets={}
+  await Promise.all(keys.map(async k=>{
+    try{sets[k]=await reportData(k,place)}catch{sets[k]=null}
+  }))
+  if(id!==seq)return
+  $('status').textContent=''
+  renderReport({place,year,start,isTrend,sets,county,retry:load})
+}
 let checkedDay=today()
 setInterval(()=>{
   if(checkedDay!==today()){
@@ -607,7 +705,7 @@ setInterval(()=>{
     readCity=cityReader(readFile,embeddedGrid)
     climateCache.clear()
     archives.clear()
-    regionPromise=isRain?loadRegions():null
+    regionPromise=isRain&&!overview?loadRegions():null
     load()
   }
 },3600000)
