@@ -145,7 +145,7 @@ const embeddedGrid = {}
 const embeddedRegions = {}
 async function readFile(file,fallback){
   const urls=['https://raw.githubusercontent.com/kadece/klimatysta/main/'+file,'./'+file]
-  if(file==='regions.json'||file.startsWith('archive/')||(file.startsWith('climate/')&&!file.endsWith('/now.json')))urls.reverse()
+  if(file==='regions.json'||file.startsWith('archive/')||(file.startsWith('climate/')&&!file.endsWith('/now.json')&&!file.endsWith('/powiat-map.json')))urls.reverse()
   for(const url of urls){
     if(url.startsWith('.')&&location.protocol==='file:')continue
     try{
@@ -451,9 +451,9 @@ async function drawPowiatMap(token){
   $('map').innerHTML=powiatShapes.map(([, ,path])=>'<path d="'+path+'" fill="#dbe5ed"/>').join('')
   $('rows').replaceChildren()
   $('scale').replaceChildren()
-  const [tab,now]=await Promise.all([powiatTable(),archiveClimate('now')])
+  const tab=await powiatTable()
   if(token!==mapToken)return
-  if(!tab||!now||!tab.data){
+  if(!tab?.data){
     $('mapdate').textContent='Brak danych mapy powiatowej. Odśwież stronę, aby spróbować ponownie.'
     $('retryMap').hidden=false
     return
@@ -464,25 +464,15 @@ async function drawPowiatMap(token){
   const rows=powiats.map(([terc,label,woj],i)=>{
     const d=tab.data[terc]
     if(!d)return null
-    let actual,normal,sd,n=length
-    if(year<2026){
-      const yi=year-tab.start
-      if(yi<0||yi>=tab.years)return null
-      actual=d.a[yi][p]/100
-      normal=d.n[p]/100
-      sd=d.s[p]/100
-    }else{
-      const daily=now[terc]
-      if(!daily)return null
-      n=Math.min(length,daily.length-start)
-      if(n<=0)return null
-      let sum=0,base=0
-      for(let j=start;j<start+n;j++){sum+=daily[j];base+=d.c[j]}
-      actual=sum/100
-      normal=base/100
-      sd=d.s[p]/100*Math.sqrt(n/length)
+    if(year===2026){
+      const result=d.current[p]
+      return result&&{i,label,woj,start,length,...result}
     }
-    return {i,label,woj,actual,normal,diff:actual-normal,sd,n,start,length}
+    const yi=year-tab.start
+    if(yi<0||yi>=tab.years)return null
+    const actual=d.a[yi][p]/100,normal=d.n[p]
+    const diff=Math.round((actual-normal)*1e8)/1e8
+    return {i,label,woj,actual,normal,diff,sd:d.s[p],n:length,start,length}
   })
   if(rows.some(r=>!r)){
     $('mapdate').textContent=year<tab.start?'Pokrywa śnieżna dla powiatów jest dostępna od '+tab.start+' r. Wybierz późniejszy rok, żeby zobaczyć mapę.':'Brak danych za ten okres'

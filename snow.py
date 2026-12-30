@@ -69,7 +69,7 @@ def fetch(key):
 def load(key):return np.load(cache/(key+'.npy'))
 def write(path,data):path.write_text(json.dumps(data,separators=(',',':'),allow_nan=False)+'\n')
 
-init=not (folder/'p0.json').exists() or '--rebuild' in sys.argv
+init=not (folder/'powiat-map.json').exists() or '--rebuild' in sys.argv
 end=min(chunk(date(2026,12,31)),max(int(k.split('chunk_')[1].split('.')[0]) for k in listing(prefix) if 'chunk_' in k))
 keys=['chunk_'+str(i) for i in range(chunk(date(2023 if init else 2026,1,1)),end+1)]
 for k in keys[-2:]:(cache/(k+'.npy')).unlink(missing_ok=True)
@@ -108,8 +108,12 @@ def calculate(year):
     region=(w@snow.reshape(-1,n))/cover
     pcover=W@valid.reshape(-1,n)
     pnum=W@snow.reshape(-1,n)
-    pregion=np.where(pcover>0,pnum/np.maximum(pcover,1e-12),0.0)
-    if pcover.min()<=0:print(year,'UWAGA: dni bez pokrycia powiatow:',int((pcover<=0).sum()),flush=True)
+    # A missing observation must never count as a snow-free day.
+    missing=np.argwhere(pcover<=0)
+    if missing.size:
+        r,j=missing[0]
+        raise ValueError(f'Brak danych dla powiatu {tercs[r]} w dniu {date(year,1,1)+timedelta(days=int(j))}')
+    pregion=pnum/pcover
     city=snow[ys-490,xs-140]
     for i in np.flatnonzero(~valid[ys-490,xs-140].all(axis=1)):
         y,x=ys[i]-490,xs[i]-140
@@ -127,26 +131,6 @@ def calculate(year):
 if init:
     past=np.stack([calculate(y) for y in range(START_YEAR,2026)],axis=1)
     for i,key in enumerate(ids):write(folder/(key+'.json'),past[i].tolist())
-    # Tabela mapy powiatowej: sumy okresow (caly rok + 12 miesiecy) dla lat
-    # START_YEAR..2025, normy i odchylenia std z lat 1991-2020 oraz dzienna
-    # klimatologia (przegladarka liczy z niej dokladne normy za niepelne
-    # okresy biezacego roku; wartosci dzienne 2026 sa w now.json).
-    # Wartosci w setnych czesci dnia, jak w plikach climate/snow/.
-    P=past[len(points)+16:]
-    MLEN=[31,28,31,30,31,30,31,31,30,31,30,31]
-    starts=[0]
-    for L in MLEN[:-1]:starts.append(starts[-1]+L)
-    periods=[(0,365)]+[(starts[m],MLEN[m]) for m in range(12)]
-    ny=2026-START_YEAR
-    A=np.zeros((len(tercs),ny,13),dtype=int)
-    for p,(s,L) in enumerate(periods):A[:,:,p]=P[:,:,s:s+L].sum(axis=2)
-    ref=A[:,1991-START_YEAR:2021-START_YEAR,:]
-    N=np.rint(ref.mean(axis=1)).astype(int)
-    S=np.rint(ref.std(axis=1)).astype(int)
-    C=np.rint(P[:,1991-START_YEAR:2021-START_YEAR,:].mean(axis=1)).astype(int)
-    tab={'start':START_YEAR,'years':ny,'data':{t:{'a':A[r].tolist(),'n':N[r].tolist(),'s':S[r].tolist(),'c':C[r].tolist()} for r,t in enumerate(tercs)}}
-    write(folder/'powiat-map.json',tab)
-    print('powiat-map.json bajtow:',(folder/'powiat-map.json').stat().st_size,flush=True)
 now=calculate(2026)
 latest=folder/'now.json'
 if latest.exists():assert now.shape[1]>=len(next(iter(json.loads(latest.read_text()).values())))
