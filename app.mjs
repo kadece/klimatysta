@@ -422,7 +422,8 @@ async function drawMap(){
   const rows=sets.map(set=>set?.[year])
   const values=rows.map(d=>d&&summary(d,selected))
   if(values.some(v=>!v)){
-    $('mapdate').textContent='Brak danych za ten okres'
+    const first=isRain&&sets.every(set=>set?.[1991])?Math.max(...sets.map(set=>Math.min(...Object.keys(set).map(Number)))):null
+    $('mapdate').textContent=first&&year<first?'Opady dla województw są dostępne od '+first+' r. Wybierz późniejszy rok, żeby zobaczyć mapę.':'Brak danych za ten okres'
     for(const id of ['map','rows','scale'])$(id).replaceChildren()
     return
   }

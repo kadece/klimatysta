@@ -133,5 +133,25 @@ with sync_playwright() as pw:
         page.locator('#map g[data-i="6"]').focus()
         page.keyboard.press('Enter')
         expect(page.locator('#place')).to_contain_text('mazowieckie')
+    from urllib.parse import urlencode
+    # Check the three different archive boundaries and clearing comparisons.
+    for metric,place,first in [('rain','Warszawa',1941),('rain','woj. mazowieckie',2026-arch_len('archive/province-6.json')),('snow','Warszawa',1950)]:
+        params=urlencode(dict(miasto=place,parametr=metric,rok=first,porownaj=2025))
+        page.goto(f'http://127.0.0.1:{server.server_port}/?{params}')
+        expect(page.locator('#place')).to_contain_text(place+' · '+str(first))
+        expect(page.locator('#year')).to_have_value(str(first))
+        expect(page.locator('#trend button')).to_have_count(2027-first)
+        expect(page.locator('#versus')).to_contain_text('2025')
+        expect(page.locator('#other option[value=""]')).to_be_enabled()
+        page.select_option('#other','')
+        expect(page.locator('#versus')).to_be_hidden()
+        expect(page.locator('#year')).to_have_value(str(first))
+        if first>1941:
+            for field in ('year','other'):
+                expect(page.locator(f'#{field} option[value="{first-1}"]')).to_be_disabled()
+        if first==1941:
+            expect(page.locator('#mapdate')).to_contain_text('od '+str(2026-arch_len('archive/province-6.json')))
+        else:
+            expect(page.locator('#map g')).to_have_count(16,timeout=20000)
     browser.close()
 server.shutdown()
