@@ -86,3 +86,11 @@ body[data-metric=snow] #result{max-width:70%}
   .overviewPage .filters:has(label[hidden]) label:has(#year){grid-column:1/-1}
   #list td:nth-child(4){overflow-wrap:anywhere}
 }
+
+.metricCaption{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:center}
+.metricCaption .weatherIcon{grid-row:1/3;width:40px;height:40px;padding:8px;border-radius:12px;background:#e1f1ff;color:#0965ad;box-sizing:border-box}
+.metricCaption small{grid-column:2}
+.reportRow[data-key=temp] .weatherIcon{background:#ffebe3;color:#b43b1b}
+.reportRow[data-key=sun] .weatherIcon{background:#fff1cf;color:#ae6000}
+.reportRow[data-key=wind] .weatherIcon{background:#daf5ee;color:#087664}
+.reportRow[data-key=snow] .weatherIcon{background:#e8edff;color:#395ac2}

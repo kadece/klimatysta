@@ -87,7 +87,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </style>
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="years.css?v=5">
-<link rel="stylesheet" href="metric.css?v=7">
+<link rel="stylesheet" href="metric.css?v=8">
 <header><nav><b><img src="favicon.svg" alt="" width="39" height="39">Klimatysta</b><a id="jump" href="#atlas">Mapa Polski ↓</a><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
 <main>
 <div role="navigation" aria-label="Parametr pogodowy" id="metrics"></div>
@@ -128,7 +128,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </div>
 <section id="atlas">
 <div class="row"><div><h2 id="mapTitle">Opady w województwach</h2><p id="mapdate">Pobieram średnie obszarowe…</p></div>
-<select id="maplevel" aria-label="Poziom mapy" hidden><option value="woj">Województwa</option><option value="powiaty">Powiaty</option></select>
+<select id="maplevel" aria-label="Poziom mapy" hidden><option value="powiaty">Powiaty</option><option value="woj">Województwa</option></select>
 <select id="mode" aria-label="Wartość na mapie"><option value="percent">Odchylenie od normy (%)</option><option value="actual">Suma opadów (mm)</option><option value="diff">Różnica (mm)</option></select></div>
 <button hidden id="retryMap" type="button">Ponów pobieranie mapy</button>
 <button hidden id="firstMapYear" type="button">Pokaż rok 1979</button>
@@ -156,5 +156,5 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Szary słupek oznacza wynik wokół normy. Im mocniejszy kolor, tym większe odchylenie. Dla temperatury i słońca pomarańcz oznacza wartości wyższe, dla pozostałych parametrów niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 i ERA5-Land / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs?v=11"></script>
+<script type="module" src="app.mjs?v=12"></script>
 </html>

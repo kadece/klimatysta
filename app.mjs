@@ -1,4 +1,4 @@
-import {renderReport} from './reports.mjs'
+import {renderReport} from './reports.mjs?v=2'
 import {scaleFor,spread,level} from './scale.mjs'
 import {snowCell} from './snow-cells.mjs'
 import {cell} from './cells.mjs'
@@ -25,7 +25,7 @@ const metric=Object.hasOwn(metrics,q.get('parametr'))?q.get('parametr'):'rain'
 const [title,u,,,minTitle,maxTitle,chartTitle]=metrics[metric]
 const isRain=metric==='rain',temp=metric==='temp',mean=temp||metric==='wind'
 const snow=metric==='snow',source=snow?'ERA5-Land':'ERA5'
-let mapLevel=snow&&q.get('mapa')==='powiaty'?'powiaty':'woj'
+let mapLevel=snow&&q.get('mapa')!=='woj'?'powiaty':'woj'
 const {names:grades,colors}=scaleFor(metric)
 function grade(data,s,m,set=records){
   return level(s.diff,spread(set,data,s,m))
@@ -76,6 +76,7 @@ function tabURLs(){
   for(const a of tabs){
     const url=new URL(location.href)
     url.searchParams.set('parametr',a.dataset.key)
+    if(a.dataset.key!=='snow')url.searchParams.delete('mapa')
     if(url.searchParams.get('miasto')?.startsWith('pow. ')&&!['snow','summary','trend'].includes(a.dataset.key)){
       const parent=powiats.find(p=>p[1]===url.searchParams.get('miasto'))
       if(parent)url.searchParams.set('miasto','woj. '+parent[2])
@@ -217,7 +218,7 @@ function renderComparison(){
     const url=new URL(location.href)
     url.search=new URLSearchParams({miasto:locationName,miesiac:selected+1,rok:year,parametr:metric})
     if(other.value)url.searchParams.set('porownaj',other.value)
-    if(snow&&mapLevel==='powiaty')url.searchParams.set('mapa','powiaty')
+    if(snow)url.searchParams.set('mapa',mapLevel)
     history.replaceState(null,'',url)
     tabURLs()
   }

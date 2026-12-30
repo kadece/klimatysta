@@ -4,12 +4,19 @@ import {scaleFor} from './scale.mjs'
 import {date} from './rain.mjs'
 
 const $=id=>document.getElementById(id)
+const symbols={
+  rain:'<path d="M5 14a4 4 0 0 1 1-7.9A6 6 0 0 1 17.5 8a3 3 0 0 1 .5 6H5ZM7 17l-1 2m6-2-2 4m7-4-1 2"/>',
+  temp:'<path d="M9 13.2V5a3 3 0 0 1 6 0v8.2a5 5 0 1 1-6 0ZM12 9v8m6-12h2m-2 4h1"/><circle cx="12" cy="17" r="1" fill="currentColor"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  wind:'<path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h10a3 3 0 1 1-3 3"/>',
+  snow:[0,60,120].map(a=>'<path transform="rotate('+a+' 12 12)" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/>').join('')
+}
 const labels={
   rain:['Suma opadów','Robi się bardziej sucho','Robi się bardziej mokro'],
   temp:['Średnia temperatura','Robi się chłodniej','Robi się cieplej'],
   sun:['Godziny słońca','Jest mniej słońca','Jest więcej słońca'],
   wind:['Średnia prędkość wiatru','Wiatr słabnie','Wiatr się nasila'],
-  snow:['Dni z pokrywą ≥ 1 cm','Śnieg leży krócej','Śnieg leży dłużej']
+  snow:['Dni z pokrywą śnieżną ≥ 1 cm','Śnieg leży krócej','Śnieg leży dłużej']
 }
 const number=(v,d=1)=>v.toLocaleString('pl',{minimumFractionDigits:d,maximumFractionDigits:d})
 const signed=(v,d=1)=>Math.abs(v)<1e-9?'0':(v>0?'+':'−')+(Math.abs(v)<.5*10**-d?'&lt;'+number(10**-d,d):number(Math.abs(v),d))
@@ -78,6 +85,9 @@ export function renderReport({place,year,start,isTrend,sets,county,retry}){
       row.innerHTML='<strong>'+labels[k][0]+'</strong><p>'+(noCoverage?'Dane od '+first+' r.':records?'Brak wspólnych dni.':'Nie udało się pobrać danych.')+'</p>'
       if(!records)failed=true
     }
+    const caption=row.firstElementChild
+    caption.classList.add('metricCaption')
+    caption.insertAdjacentHTML('afterbegin','<svg class="weatherIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+symbols[k]+'</svg>')
     panel.append(row)
   }
   if(failed){
