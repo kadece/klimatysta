@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '45 9 * * *'
   push:
+    branches: [main]
     paths: ['climate.py','geometry.py','.github/workflows/climate.yml']
 permissions:
   contents: read
@@ -51,11 +52,4 @@ jobs:
           pattern: climate-*
           merge-multiple: true
           path: climate/
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add climate
-          git diff --cached --quiet && exit 0
-          git commit -m 'Zaktualizuj usłonecznienie, wiatr i temperaturę'
-          git pull --rebase origin main
-          git push origin HEAD:main
+      - run: bash .github/scripts/publish.sh 'Zaktualizuj usłonecznienie, wiatr i temperaturę' climate

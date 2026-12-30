@@ -2,9 +2,10 @@ name: Archiwum opadów
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ['history.py','regional_history.py','.github/workflows/history.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   archive:
     strategy:
@@ -14,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests shapely pyproj netCDF4
       - if: matrix.source == 'cities'
         uses: actions/cache/restore@v4
@@ -60,31 +63,34 @@ jobs:
           key: cpc-${{ hashFiles('borders.json') }}-2016-
           restore-keys: cpc-${{ hashFiles('borders.json') }}-2016-
       - if: matrix.source == 'regions'
+        uses: actions/cache/restore@v4
+        with:
+          path: daily/
+          key: cpc-archive-${{ hashFiles('borders.json','regions.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cpc-archive-${{ hashFiles('borders.json','regions.py') }}-
+      - if: matrix.source == 'regions'
         run: python -u regional_history.py
-      - uses: actions/upload-artifact@v4
+      - if: always() && matrix.source == 'regions' && hashFiles('daily/*.npy') != ''
+        uses: actions/cache/save@v4
         with:
-          name: archive-${{ matrix.source }}
-          path: archive/
-          retention-days: 2
-  publish:
-    needs: archive
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: archive-*
-          merge-multiple: true
-          path: archive/
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add archive
-          git diff --cached --quiet && exit 0
-          git commit -m 'Dodaj dobowe szeregi opadów 1941–2025 (miasta ERA5) i 1979–2025 (województwa NOAA CPC)'
-          git pull --rebase origin main
-          git push origin HEAD:main
+          path: daily/
+          key: cpc-archive-${{ hashFiles('borders.json','regions.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: node --test years.test.mjs
+      - name: Validate and publish only this dataset
+        run: |
+          if [[ '${{ matrix.source }}' == cities ]]; then
+            python - <<'PY'
+          import json, pathlib
+          for i in range(197,220):
+              row=json.loads(pathlib.Path(f'archive/{i}.json').read_text())
+              assert row and all(len(v)==85 for v in row.values()),i
+          PY
+            bash .github/scripts/publish.sh 'Zaktualizuj opady miejskie ERA5 1941–2025' archive/[0-9]*.json
+          else
+            python - <<'PY'
+          import json, pathlib
+          for i in range(16):
+              assert len(json.loads(pathlib.Path(f'archive/province-{i}.json').read_text()))==47,i
+          PY
+            bash .github/scripts/publish.sh 'Zaktualizuj opady wojewódzkie NOAA CPC 1979–2025' archive/province-*.json
+          fi

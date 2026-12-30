@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "12 10 * * *"
   push:
+    branches: [main]
     paths: ['snow.py','snow_geometry.py','snow-cells.mjs','.github/workflows/snow.yml']
 permissions:
   contents: write
@@ -20,15 +21,15 @@ jobs:
           path: snow-cache/
           key: snow-${{ github.run_id }}
           restore-keys: snow-
-          save-always: true
       - run: |
           node --input-type=module -e 'import {snowCells} from "./snow-cells.mjs";console.log(JSON.stringify(snowCells))' > snow-points.json
           python -u snow.py ${{ github.event_name == 'schedule' && '--daily' || '--rebuild' }}
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add climate/snow
-          git diff --cached --quiet && exit 0
-          git commit -qm 'Zaktualizuj pokrywę śnieżną ERA5-Land'
-          git pull --rebase origin main
-          git push origin HEAD:main
+      - name: Verify the full snow archive
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          for key in json.load(open('snow-points.json'))+[f'p{i}' for i in range(16)]:
+              rows=json.loads(pathlib.Path(f'climate/snow/{key}.json').read_text())
+              assert len(rows)==76 and all(len(row)==365 for row in rows),key
+          PY
+      - run: bash .github/scripts/publish.sh 'Zaktualizuj pokrywę śnieżną ERA5-Land' climate/snow
