@@ -12,16 +12,16 @@
 <meta property="og:site_name" content="Klimatysta">
 <meta property="og:title" content="Klimatysta · Pogoda w Polsce 1941–2026">
 <meta property="og:description" content="Sprawdź, jak opady, temperatura, wiatr, usłonecznienie i pokrywa śnieżna w Twoim mieście wypadają na tle normy wieloletniej z lat 1991–2020.">
-<meta property="og:image" content="https://kadece.github.io/klimatysta/klimatysta-1941.jpg">
+<meta property="og:image" content="https://kadece.github.io/klimatysta/klimatysta.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Klimatysta. Pogoda w Polsce w latach 1941–2026 na tle normy z lat 1991–2020.">
+<meta property="og:image:alt" content="Klimatysta. Słońce nad górami, lasem i jeziorem w konturze Polski.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Klimatysta · Pogoda w Polsce 1941–2026">
 <meta name="twitter:description" content="Porównaj pogodę w Twoim mieście z normą wieloletnią.">
-<meta name="twitter:image" content="https://kadece.github.io/klimatysta/klimatysta-1941.jpg">
-<meta name="twitter:image:alt" content="Klimatysta. Pogoda w Polsce w latach 1941–2026 na tle normy z lat 1991–2020.">
+<meta name="twitter:image" content="https://kadece.github.io/klimatysta/klimatysta.jpg">
+<meta name="twitter:image:alt" content="Klimatysta. Słońce nad górami, lasem i jeziorem w konturze Polski.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7fa;color:#122d42;font:16px/1.5 system-ui,sans-serif}
@@ -127,22 +127,23 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </div>
 <section id="atlas">
 <div class="row"><div><h2 id="mapTitle">Opady w województwach</h2><p id="mapdate">Pobieram średnie obszarowe…</p></div>
+<select id="maplevel" aria-label="Poziom mapy" hidden><option value="woj">Województwa</option><option value="powiaty">Powiaty</option></select>
 <select id="mode" aria-label="Wartość na mapie"><option value="percent">Odchylenie od normy (%)</option><option value="actual">Suma opadów (mm)</option><option value="diff">Różnica (mm)</option></select></div>
 <button hidden id="retryMap" type="button">Ponów pobieranie mapy</button>
 <button hidden id="firstMapYear" type="button">Pokaż rok 1979</button>
 <div class="mapgrid"><div>
 <svg id="map" viewBox="0 0 620 590" aria-label="Mapa województw"></svg>
 <div class="scale" id="scale"></div></div>
-<table id="list"><thead><tr><th>Województwo</th><th id="measure">Opad (mm)</th><th id="ref">Norma (mm)</th><th>Zmiana</th></tr></thead><tbody id="rows"></tbody></table>
+<table id="list"><thead><tr><th id="maptop">Województwo</th><th id="measure">Opad (mm)</th><th id="ref">Norma (mm)</th><th>Zmiana</th></tr></thead><tbody id="rows"></tbody></table>
 </div>
-<p>Kliknij województwo na mapie lub w tabeli, żeby zobaczyć jego wykresy. <span id="mapInfo">Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</span></p>
+<p>Kliknij województwo lub powiat na mapie albo w tabeli, żeby zobaczyć jego wykresy. <span id="mapInfo">Średnie obszarowe NOAA CPC (NOAA PSL, Boulder, USA) i dane miejskie ERA5 mają różną rozdzielczość i mogą obejmować inny zakres dni.</span></p>
 </section>
 <details id="metoda"><summary>Skąd pochodzą dane i jak liczymy normę?</summary>
-<p><b>Pokrywa śnieżna.</b> Liczymy dni, w których o 7 rano czasu polskiego leżał co najmniej 1 cm śniegu. Korzystamy z <a href="https://open-meteo.com/en/docs/historical-weather-api">ERA5-Land</a> (siatka ok. 11 km). Model może zawyżać grubość pokrywy. Dla miasta wybieramy najbliższy punkt siatki, a w razie braku danych pobliski punkt lądowy. Dla województwa sumujemy dzienne udziały powierzchni z pokrywą. Śnieg na połowie obszaru przez dwa dni daje średnio jeden dzień. Ranking w widoku rocznym obejmuje grudzień, styczeń i luty.</p>
+<p><b>Pokrywa śnieżna.</b> Liczymy dni, w których o 7 rano czasu polskiego leżał co najmniej 1 cm śniegu. Korzystamy z <a href="https://open-meteo.com/en/docs/historical-weather-api">ERA5-Land</a> (siatka ok. 11 km). Model może zawyżać grubość pokrywy. Dla miasta wybieramy najbliższy punkt siatki, a w razie braku danych pobliski punkt lądowy. Dla województwa i powiatu sumujemy dzienne udziały powierzchni z pokrywą, ważąc komórki siatki przecięciem z granicami jednostki. Śnieg na połowie obszaru przez dwa dni daje średnio jeden dzień. Ranking w widoku rocznym obejmuje grudzień, styczeń i luty.</p>
 <p>Temperaturę na wysokości 2 m i prędkość wiatru na 10 m uśredniamy z godzin ERA5. Prędkość obliczamy z obu składowych wiatru przed uśrednieniem. Różnicę temperatur pokazujemy w °C. Średnie wojewódzkie dla tych parametrów i słońca ważymy powierzchnią przecięcia z siatką ERA5.</p>
 <p>Usłonecznienie jest szacunkiem godzin ze słońcem. Z godzinnego promieniowania bezpośredniego i wysokości Słońca szacujemy promieniowanie na powierzchnię prostopadłą do promieni. Gdy przekracza 120 W/m², doliczamy dzienną część godziny. Ta metoda nie rozróżnia krótkich przejaśnień w obrębie godziny.</p>
 <p><b>Opady.</b> Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
-<p>Granice według <a href="https://github.com/jusuff/PolandGeoJson">PolandGeoJson</a>. Katalog 1026 miast na podstawie <a href="https://github.com/jarekosm/polish-cities">polish-cities</a> (Jarosław Osmólski, GUS, © <a href="https://www.openstreetmap.org/copyright">autorzy OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>). <a href="https://github.com/kadece/klimatysta/blob/main/towns.mjs">Dostosowany zbiór miast</a>.</p>
+<p>Granice województw według <a href="https://github.com/jusuff/PolandGeoJson">PolandGeoJson</a>, granice powiatów według <a href="https://www.geoportal.gov.pl/">Państwowego rejestru granic (PRG) GUGiK</a> (CC BY 4.0). Katalog 1026 miast na podstawie <a href="https://github.com/jarekosm/polish-cities">polish-cities</a> (Jarosław Osmólski, GUS, © <a href="https://www.openstreetmap.org/copyright">autorzy OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>). <a href="https://github.com/kadece/klimatysta/blob/main/towns.mjs">Dostosowany zbiór miast</a>.</p>
 <p>Sumujemy opady deszczu i śniegu w przeliczeniu na wodę. Jeden milimetr to litr wody na metr kwadratowy. Dane miejskie ERA5 są oszacowaniem dla siatki o rozdzielczości około 25 km. Każde z 1026 miast przypisujemy do najbliższego punktu tej siatki. Sąsiednie miasta mogą mieć identyczny wynik. Doby liczymy według stałego czasu UTC+1. Lokalny deszczomierz może wskazać inną wartość.</p>
 <p><b>Zakres danych.</b> Miejskie archiwum ERA5 obejmuje lata 1941–2025 — pierwsza doba 1940 wymagałaby godziny z 1939 r., której Open-Meteo nie udostępnia. Pokrywa śnieżna (ERA5-Land) sięga 1950 r., a wojewódzkie sumy opadów (NOAA CPC) 1979 r. Normą pozostają lata 1991–2020.</p>
 <p>Porównujemy wynik z wybranego roku ze średnią wyników z lat 1991–2020 dla tego samego okresu. Jeśli mamy dane do 20 grudnia, liczymy normę do 20 grudnia. Pełny luty uwzględnia dodatkowy dzień w latach przestępnych. Różnicę w procentach liczymy względem normy przed zaokrągleniem.</p>
@@ -151,5 +152,5 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Szary słupek oznacza wynik wokół normy. Im mocniejszy kolor, tym większe odchylenie. Dla temperatury i słońca pomarańcz oznacza wartości wyższe, dla pozostałych parametrów niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 i ERA5-Land / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs?v=8"></script>
+<script type="module" src="app.mjs?v=9"></script>
 </html>

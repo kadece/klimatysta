@@ -2,7 +2,7 @@ name: Testy interfejsu
 on:
   workflow_dispatch:
   push:
-    paths: ['index.html','app.mjs','metric.css','scale.mjs','scale.test.mjs','stat.mjs','stat.test.mjs','snow-cells.mjs','years.mjs','years.test.mjs','years.css','map.css','smoke.py','towns.mjs','shapes.mjs','rain.mjs','rain.test.mjs','coverage.test.mjs','grid-data.mjs','cells.mjs','coordinates.mjs','.github/workflows/check.yml']
+    paths: ['index.html','app.mjs','metric.css','scale.mjs','scale.test.mjs','stat.mjs','stat.test.mjs','snow-cells.mjs','years.mjs','years.test.mjs','years.css','map.css','smoke.py','towns.mjs','shapes.mjs','rain.mjs','rain.test.mjs','coverage.test.mjs','grid-data.mjs','cells.mjs','coordinates.mjs','powiats.mjs','powiat-shapes.mjs','powiats.json','powiat-weights.json','climate/snow/powiat-map.json','.github/workflows/check.yml']
 permissions:
   contents: read
 jobs:

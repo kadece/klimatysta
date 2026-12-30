@@ -78,7 +78,13 @@ fetch('chunk_974')
 if init:fetch(f'year_{START_YEAR}')
 with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,keys))
 points=json.load(open('snow-points.json'))
-ids=points+['p'+str(i) for i in range(16)]
+powiats=json.load(open('powiats.json'))
+tercs=sorted(powiats)
+pw=json.load(open('powiat-weights.json'))
+W=np.zeros((len(tercs),61*106))
+for r,t in enumerate(tercs):
+    for i,wt in pw[t]:W[r,i]=wt
+ids=points+['p'+str(i) for i in range(16)]+tercs
 w=weights(10)
 ys,xs=np.array([list(map(int,p.split('_'))) for p in points]).T
 def calculate(year):
@@ -100,6 +106,10 @@ def calculate(year):
     cover=w@valid.reshape(-1,n)
     assert cover.min()>.84,cover.min()
     region=(w@snow.reshape(-1,n))/cover
+    pcover=W@valid.reshape(-1,n)
+    pnum=W@snow.reshape(-1,n)
+    pregion=np.where(pcover>0,pnum/np.maximum(pcover,1e-12),0.0)
+    if pcover.min()<=0:print(year,'UWAGA: dni bez pokrycia powiatow:',int((pcover<=0).sum()),flush=True)
     city=snow[ys-490,xs-140]
     for i in np.flatnonzero(~valid[ys-490,xs-140].all(axis=1)):
         y,x=ys[i]-490,xs[i]-140
@@ -108,15 +118,35 @@ def calculate(year):
         j=np.argmin(dist)
         assert dist[j]<=5,points[i]
         city[i]=snow[yy[j],xx[j]]
-    matrix=np.vstack([city,region])
+    matrix=np.vstack([city,region,pregion])
     if calendar.isleap(year):
         matrix[:,58]+=matrix[:,59]
         matrix=np.delete(matrix,59,axis=1)
-    print(year,'Warszawa',matrix[ids.index('522_210')].sum(),'regions',matrix[-16:].sum(axis=1).round(1),flush=True)
+    print(year,'Warszawa',matrix[ids.index('522_210')].sum(),'regions',matrix[len(points):len(points)+16].sum(axis=1).round(1),flush=True)
     return np.rint(matrix*100).astype(int)
 if init:
     past=np.stack([calculate(y) for y in range(START_YEAR,2026)],axis=1)
     for i,key in enumerate(ids):write(folder/(key+'.json'),past[i].tolist())
+    # Tabela mapy powiatowej: sumy okresow (caly rok + 12 miesiecy) dla lat
+    # START_YEAR..2025, normy i odchylenia std z lat 1991-2020 oraz dzienna
+    # klimatologia (przegladarka liczy z niej dokladne normy za niepelne
+    # okresy biezacego roku; wartosci dzienne 2026 sa w now.json).
+    # Wartosci w setnych czesci dnia, jak w plikach climate/snow/.
+    P=past[len(points)+16:]
+    MLEN=[31,28,31,30,31,30,31,31,30,31,30,31]
+    starts=[0]
+    for L in MLEN[:-1]:starts.append(starts[-1]+L)
+    periods=[(0,365)]+[(starts[m],MLEN[m]) for m in range(12)]
+    ny=2026-START_YEAR
+    A=np.zeros((len(tercs),ny,13),dtype=int)
+    for p,(s,L) in enumerate(periods):A[:,:,p]=P[:,:,s:s+L].sum(axis=2)
+    ref=A[:,1991-START_YEAR:2021-START_YEAR,:]
+    N=np.rint(ref.mean(axis=1)).astype(int)
+    S=np.rint(ref.std(axis=1)).astype(int)
+    C=np.rint(P[:,1991-START_YEAR:2021-START_YEAR,:].mean(axis=1)).astype(int)
+    tab={'start':START_YEAR,'years':ny,'data':{t:{'a':A[r].tolist(),'n':N[r].tolist(),'s':S[r].tolist(),'c':C[r].tolist()} for r,t in enumerate(tercs)}}
+    write(folder/'powiat-map.json',tab)
+    print('powiat-map.json bajtow:',(folder/'powiat-map.json').stat().st_size,flush=True)
 now=calculate(2026)
 latest=folder/'now.json'
 if latest.exists():assert now.shape[1]>=len(next(iter(json.loads(latest.read_text()).values())))
