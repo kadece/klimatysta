@@ -94,3 +94,23 @@ body[data-metric=snow] #result{max-width:70%}
 .reportRow[data-key=sun] .weatherIcon{background:#fff1cf;color:#ae6000}
 .reportRow[data-key=wind] .weatherIcon{background:#daf5ee;color:#087664}
 .reportRow[data-key=snow] .weatherIcon{background:#e8edff;color:#395ac2}
+
+#tempRecords{font-variant-numeric:tabular-nums}
+#tempRecords.winner{border:2px solid #dbab3f;background:linear-gradient(180deg,#fff8e2,white 180px)}
+#tempRecords .rankYears{font-weight:600;font-size:13px;color:#51697b}
+#tempRecords .rankLine{font-size:clamp(17px,2.1vw,24px);color:#163d59;font-weight:700;letter-spacing:-.03em;margin:12px 0 3px}
+#tempRecords table{width:100%;margin:16px 0;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:16px}
+#tempRecords tr{border-bottom:1px solid #dde7ee}
+#tempRecords th,#tempRecords td{padding:10px 12px}
+#tempRecords th:first-child{text-align:left}
+#tempRecords thead{background:#edf4fa;color:#395872;font-size:14px}
+#tempRecords small{display:block;font-weight:500;font-size:13px}
+#tempRecords details{margin:0;border:0;padding:0;background:transparent}
+#tempRecords .recordHit{background:#fff2c9;color:#744600}
+#tempRecords .recordHit td:first-of-type small{color:#744600;font-weight:700}
+@media(max-width:600px){
+ #tempRecords th,#tempRecords td{padding:9px 3px}
+ #tempRecords table{font-size:14px;overflow-wrap:anywhere}
+ #tempRecords small,#tempRecords thead{font-size:12px}
+ #tempRecords th:first-child{width:36%}
+}

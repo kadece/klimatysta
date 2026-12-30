@@ -124,6 +124,16 @@ with sync_playwright() as pw:
         if key=='temp':
             expect(page.locator('#delta')).not_to_contain_text('%')
             expect(page.locator('#place')).to_contain_text('Warszawa · Styczeń 2026')
+            expect(page.locator('#tempRecords h2')).to_contain_text('Warszawa · Styczeń 2026')
+            expect(page.locator('#tempRecords')).to_contain_text('Najcieplejsza noc')
+            expect(page.locator('#tempRecords')).to_contain_text('Dni mroźne')
+            expect(page.locator('#tempRecords .rankLine')).to_contain_text('na 86')
+            n=json.loads(Path('climate/temp/records/now.json').read_text())['days']
+            if n<365:
+                page.select_option('#period','11')
+                expect(page.locator('#tempRecords')).to_contain_text(f'1–{n-334} grudnia · wynik wstępny')
+                page.select_option('#period','0')
+                expect(page.locator('#tempRecords h2')).to_contain_text('Warszawa · Styczeń 2026')
             bars=page.locator('#trend .column').evaluate_all('''columns => columns.map(c=>{
                 const i=c.querySelector("i")
                 const zero=parseFloat(c.style.getPropertyValue("--zero"))
@@ -137,6 +147,11 @@ with sync_playwright() as pw:
         page.locator('#map g[data-i="6"]').focus()
         page.keyboard.press('Enter')
         expect(page.locator('#place')).to_contain_text('mazowieckie')
+        if key=='temp':
+            expect(page.locator('#tempRecords h2')).to_contain_text('mazowieckie · Lipiec 2010')
+            expect(page.locator('#tempRecords')).to_contain_text('Dni upalne')
+        else:
+            expect(page.locator('#tempRecords')).to_be_hidden()
     from urllib.parse import urlencode
     # Check the three different archive boundaries and clearing comparisons.
     for metric,place,first in [('rain','Warszawa',1941),('rain','woj. mazowieckie',1979),('snow','Warszawa',1950)]:

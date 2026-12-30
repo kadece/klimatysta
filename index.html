@@ -87,7 +87,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </style>
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="years.css?v=5">
-<link rel="stylesheet" href="metric.css?v=8">
+<link rel="stylesheet" href="metric.css?v=9">
 <header><nav><b><img src="favicon.svg" alt="" width="39" height="39">Klimatysta</b><a id="jump" href="#atlas">Mapa Polski ↓</a><a href="#metoda">Jak liczymy normę? ⓘ</a></nav></header>
 <main>
 <div role="navigation" aria-label="Parametr pogodowy" id="metrics"></div>
@@ -119,6 +119,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <div class="legend"><span id="observed"></span><span id="baseline"></span></div>
 <svg id="chart" role="img" aria-label="Przebieg sum opadów w milimetrach"></svg></section>
 </div>
+<section id="tempRecords" aria-live="polite" hidden></section>
 <section><div class="row"><h2>Miesiące <span id="monthly">2026</span></h2><p id="barNote">Wysokość słupka w mm · kreska oznacza normę · * niepełny miesiąc</p></div><div id="months"></div></section>
 <p id="stamp"></p>
 <section><h2 id="historyTitle">Opady w latach 1941–2026</h2>
@@ -144,6 +145,7 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 </section>
 <details id="metoda"><summary>Skąd pochodzą dane i jak liczymy normę?</summary>
 <p><b>Pokrywa śnieżna.</b> Liczymy dni, w których o 7 rano czasu polskiego leżał co najmniej 1 cm śniegu. Korzystamy z <a href="https://open-meteo.com/en/docs/historical-weather-api">ERA5-Land</a> (siatka ok. 11 km). Model może zawyżać grubość pokrywy. Dla miasta wybieramy najbliższy punkt siatki, a w razie braku danych pobliski punkt lądowy. Dla województwa i powiatu sumujemy dzienne udziały powierzchni z pokrywą, ważąc komórki siatki przecięciem z granicami jednostki. Jeśli dla całego powiatu zabraknie danych choćby z jednego dnia, zachowujemy poprzednią publikację. Śnieg na połowie obszaru przez dwa dni daje średnio jeden dzień. Ranking w widoku rocznym obejmuje grudzień, styczeń i luty.</p>
+<p><b>Rekordy temperatury.</b> Dla województwa najpierw obliczamy średnią temperaturę w każdej godzinie, ważoną powierzchnią. Wyniki ERA5 mogą się różnić od oficjalnych rekordów stacji IMGW. Dni bardzo mroźne wliczają się też do mroźnych. Tabela pomija progi, których nie osiągnięto w żadnym porównywanym roku. Pełne okresy porównujemy wyłącznie z pełnymi. Dla trwającego okresu bierzemy te same daty z każdego roku.</p>
 <p>Temperaturę na wysokości 2 m i prędkość wiatru na 10 m uśredniamy z godzin ERA5. Prędkość obliczamy z obu składowych wiatru przed uśrednieniem. Różnicę temperatur pokazujemy w °C. Średnie wojewódzkie dla tych parametrów i słońca ważymy powierzchnią przecięcia z siatką ERA5.</p>
 <p>Usłonecznienie jest szacunkiem godzin ze słońcem. Z godzinnego promieniowania bezpośredniego i wysokości Słońca szacujemy promieniowanie na powierzchnię prostopadłą do promieni. Gdy przekracza 120 W/m², doliczamy dzienną część godziny. Ta metoda nie rozróżnia krótkich przejaśnień w obrębie godziny.</p>
 <p><b>Opady.</b> Dla każdego województwa obliczamy średnią z dobowych sum <a href="https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html">NOAA CPC Unified</a> (siatka 0,5°). Waga komórki odpowiada powierzchni jej przecięcia z województwem. Pomijamy komórki bez danych, głównie nad morzem, i przeliczamy wagi na dostępny obszar. Jeśli pokrycie danego dnia nie przekracza 84%, pomijamy tę dobę w średniej historycznej. Dla każdej doby wymagamy przynajmniej 25 z 30 lat. Pokazujemy liczbę lat dla wybranego województwa. Wyniki są przybliżone. Dni bez danych pomijamy także w normie. Na wykresie 29 lutego dodajemy do 28 lutego.</p>
@@ -156,5 +158,5 @@ nav{height:60px}nav b{font-size:20px;gap:6px}nav a{font-size:12px}
 <p>Szary słupek oznacza wynik wokół normy. Im mocniejszy kolor, tym większe odchylenie. Dla temperatury i słońca pomarańcz oznacza wartości wyższe, dla pozostałych parametrów niższe. Niedobór opadów sam w sobie nie przesądza o suszy. Dane sprawdzamy codziennie, publikacja w ERA5 jest zwykle opóźniona o około 5 dni.</p></details>
 <footer>Dane: <a href="https://github.com/open-meteo/open-data">Open-Meteo</a> · ERA5 i ERA5-Land / Copernicus · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
 </main>
-<script type="module" src="app.mjs?v=12"></script>
+<script type="module" src="app.mjs?v=13"></script>
 </html>

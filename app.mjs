@@ -1,3 +1,4 @@
+import {recordsFor,renderRecords} from './records.mjs'
 import {renderReport} from './reports.mjs?v=2'
 import {scaleFor,spread,level} from './scale.mjs'
 import {snowCell} from './snow-cells.mjs'
@@ -366,6 +367,29 @@ function yearsText(data,s){
   const min=Math.min(...counts),max=Math.max(...counts)
   return ' · norma dobowa z '+min+(min===max?'':'–'+max)+' lat'
 }
+let recordRequest=0
+async function showRecords(m){
+  const panel=$('tempRecords'),request=++recordRequest
+  const idx=regions.indexOf(locationName)
+  const key=idx>=0?'p'+idx:cell(locationName).join('_')
+  panel.hidden=false
+  panel.classList.remove('winner')
+  panel.textContent='Pobieram rekordy temperatury…'
+  try{
+    const [past,now]=await Promise.all([archiveClimate('records/'+key),archiveClimate('records/now')])
+    if(request!==recordRequest)return
+    const report=recordsFor(records,past,{days:now.days,row:now.data[key]},year,m)
+    renderRecords(panel,report,locationName,year,months[m])
+  }catch{
+    if(request!==recordRequest)return
+    for(const k of [key,'now'])archives.delete('climate/temp/records/'+k+'.json')
+    panel.textContent='Nie udało się wczytać rekordów. '
+    const retry=document.createElement('button')
+    retry.textContent='Spróbuj ponownie'
+    retry.onclick=()=>showRecords(selected)
+    panel.append(retry)
+  }
+}
 function show(m){
   $('headline').textContent=$('monthly').textContent=year
   period.options[0].textContent=year===2026?'Od stycznia':'Cały rok'
@@ -410,6 +434,7 @@ function show(m){
     b.onclick=()=>{show(i);$('months').children[i].focus({preventScroll:true})}
     return b
   }))
+  if(temp)showRecords(m)
   historyPanel(m)
   plot(s)
   drawMap()
