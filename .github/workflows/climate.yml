@@ -5,7 +5,7 @@ on:
     - cron: '45 9 * * *'
   push:
     branches: [main]
-    paths: ['climate.py','geometry.py','.github/workflows/climate.yml']
+    paths: ['extremes.py','test_extremes.py','climate.py','geometry.py','.github/workflows/climate.yml']
 permissions:
   contents: read
 concurrency: climate
@@ -25,6 +25,7 @@ jobs:
           key: meteo-${{ matrix.metric }}-${{ github.run_id }}
           restore-keys: meteo-${{ matrix.metric }}-
       - run: |
+          if [ "${{ matrix.metric }}" = temp ]; then python test_extremes.py; fi
           node coordinates.mjs > points.json
           python -u climate.py ${{ matrix.metric }} ${{ github.event_name == 'schedule' && '--daily' || '--rebuild' }}
       - uses: actions/cache/save@v4
