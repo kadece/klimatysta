@@ -1,14 +1,18 @@
 import {summary} from './stat.mjs'
-export const years=Array.from({length:36},(_,i)=>2026-i)
+// Pełny zakres selektora lat (2026–1941). Dostępność konkretnego roku zależy
+// od danych: archiwum ERA5 zaczyna się w 1941, ERA5-Land (śnieg) w 1950,
+// a wojewódzkie NOAA CPC w 1979 — niedostępne lata są wyłączane w app.mjs.
+export const years=Array.from({length:86},(_,i)=>2026-i)
 
 export function series(latest,archive){
   const result={2026:latest}
   if(!archive)return result
-  if(archive.length!==35)throw Error('Niepełne archiwum')
+  // Archiwum zawsze kończy się na 2025 — pierwszy rok wynika z długości pliku.
+  const first=2025-archive.length+1
   archive.forEach((values,i)=>{
     if(values.length!==365)throw Error('Niepełny rok')
     const rain=values.map(v=>v==null?null:latest.regional?v:v/10)
-    result[1991+i]={...latest,rain}
+    result[first+i]={...latest,rain}
   })
   return result
 }

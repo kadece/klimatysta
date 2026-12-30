@@ -16,6 +16,9 @@ import fsspec
 from omfiles import OmFileReader
 
 prefix='copernicus_era5_land/snow_depth/'
+# ERA5-Land zaczyna się 1950-01-01. Godzina 0 tego dnia jest pusta, ale czytamy
+# tylko godziny poranne (7:00 czasu polskiego), które są kompletne.
+START_YEAR=1950
 folder=Path('climate/snow')
 folder.mkdir(exist_ok=True,parents=True)
 cache=Path('snow-cache')
@@ -70,9 +73,9 @@ init=not (folder/'p0.json').exists() or '--rebuild' in sys.argv
 end=min(chunk(date(2026,12,31)),max(int(k.split('chunk_')[1].split('.')[0]) for k in listing(prefix) if 'chunk_' in k))
 keys=['chunk_'+str(i) for i in range(chunk(date(2023 if init else 2026,1,1)),end+1)]
 for k in keys[-2:]:(cache/(k+'.npy')).unlink(missing_ok=True)
-if init:keys+=['year_'+str(y) for y in range(1991,2023)]
+if init:keys+=['year_'+str(y) for y in range(START_YEAR,2023)]
 fetch('chunk_974')
-if init:fetch('year_1991')
+if init:fetch(f'year_{START_YEAR}')
 with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,keys))
 points=json.load(open('snow-points.json'))
 ids=points+['p'+str(i) for i in range(16)]
@@ -112,7 +115,7 @@ def calculate(year):
     print(year,'Warszawa',matrix[ids.index('522_210')].sum(),'regions',matrix[-16:].sum(axis=1).round(1),flush=True)
     return np.rint(matrix*100).astype(int)
 if init:
-    past=np.stack([calculate(y) for y in range(1991,2026)],axis=1)
+    past=np.stack([calculate(y) for y in range(START_YEAR,2026)],axis=1)
     for i,key in enumerate(ids):write(folder/(key+'.json'),past[i].tolist())
 now=calculate(2026)
 latest=folder/'now.json'

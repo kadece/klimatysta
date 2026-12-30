@@ -8,14 +8,19 @@ export const metrics={
   snow:['Pokrywa śnieżna','dni','Mniej dni z pokrywą śnieżną','Więcej dni z pokrywą śnieżną','Najkrócej zaśnieżone','Najdłużej zaśnieżone','Dni z pokrywą śnieżną narastająco'],
 }
 export function climateSeries(metric,now,archive){
-  if(!now||!archive||archive.length!==35)return null
+  if(!now||!archive||!archive.length)return null
+  // Archiwum zawsze kończy się na 2025 — pierwszy rok wynika z długości pliku
+  // (1941 dla ERA5, 1950 dla ERA5-Land). Odniesienie to zawsze lata 1991–2020.
+  const first=2025-archive.length+1
   const records={},baseline=new Map()
   for(const [i,values] of [...archive,now].entries()){
-    if(!Array.isArray(values)||!values.length||(i<35&&values.length!==365)||!values.every(Number.isFinite))return null
-    const year=1991+i
+    if(!Array.isArray(values)||!values.length||(i<archive.length&&values.length!==365)||!values.every(Number.isFinite))return null
+    const year=i<archive.length?first+i:2026
     records[year]={metric,year,rain:values.map(x=>x/100),baseline}
   }
-  for(const data of Object.values(records))data.reference=Object.values(records).slice(0,30)
+  const reference=Object.values(records).filter(r=>r.year>=1991&&r.year<=2020)
+  if(reference.length!==30)return null
+  for(const data of Object.values(records))data.reference=reference
   return records
 }
 

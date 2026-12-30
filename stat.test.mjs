@@ -21,6 +21,16 @@ test('podwójna waga ostatniego dnia lutego w średniej roku przestępnego',()=>
   data[2000].rain[58]=31
   assert.equal(summary(data[2000],1).actual,4)
 })
+test('archiwum od 1941: pierwszy rok z długości, odniesienie 1991–2020',()=>{
+  const long=Array.from({length:85},()=>Array(365).fill(200))
+  const data=climateSeries('temp',Array(357).fill(-400),long)
+  assert.equal(Object.keys(data).length,86)
+  assert.ok(data[1941]&&data[2025]&&data[2026])
+  assert.equal(data[2026].reference.length,30)
+  assert.equal(data[2026].reference[0].year,1991)
+  assert.equal(data[2026].reference.at(-1).year,2020)
+  assert.ok(Number.isFinite(summary(data[1941],-1).diff))
+})
 test('wszystkie parametry dla 560 punktów i 16 województw',async()=>{
   const {readFileSync}=await import('node:fs')
   const {cells}=await import('./cells.mjs')
@@ -31,8 +41,9 @@ test('wszystkie parametry dla 560 punktów i 16 województw',async()=>{
     assert.equal(Object.keys(now).length,keys.length)
     for(const key of keys){
       assert.ok(now[key].length>=357)
-      const records=climateSeries(metric,now[key],read(key))
-      assert.equal(Object.keys(records).length,36)
+      const archive=read(key)
+      const records=climateSeries(metric,now[key],archive)
+      assert.equal(Object.keys(records).length,archive.length+1)
       const s=summary(records[2026],-1)
       assert.ok(Number.isFinite(s.diff))
     }

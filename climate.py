@@ -14,6 +14,9 @@ from datetime import date
 import numpy as np, time, sys, json, calendar
 
 metric=sys.argv[1]
+# Archiwum od 1941 r. (jak w history.py): doba 1940-01-01 wymagałaby godziny
+# 1939-12-31 23:00 UTC, której Open-Meteo nie udostępnia.
+START_YEAR=1941
 fields={'temp':['temperature_2m'],'wind':['wind_u_component_10m','wind_v_component_10m'],'sun':['direct_radiation']}[metric]
 folder=Path('climate')/metric
 folder.mkdir(parents=True,exist_ok=True)
@@ -96,10 +99,10 @@ init=not (folder/'p0.json').exists() or '--rebuild' in sys.argv
 keys=['chunk_'+str(i) for i in range(904 if init else 973,end+1)]
 for k in keys[-2:]:
     (cache/(k+'.npy')).unlink(missing_ok=True)
-if init:keys+=['year_'+str(y) for y in range(1990,2022)]
+if init:keys+=['year_'+str(y) for y in range(START_YEAR-1,2022)]
 with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,keys))
 if init:
-    past=np.stack([calculate(y) for y in range(1991,2026)],axis=1)
+    past=np.stack([calculate(y) for y in range(START_YEAR,2026)],axis=1)
     for i,key in enumerate(ids):write(folder/(key+'.json'),past[i].tolist())
 for f in cache.glob('*.npy'):
     if f.name.startswith('year_') or int(f.stem.split('_')[1])<973:f.unlink()

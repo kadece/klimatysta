@@ -5,6 +5,17 @@ from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 import json
 
+def arch_len(path,key=None):
+    d=json.loads(Path(path).read_text())
+    return len(d[key]) if key is not None else len(d)
+
+# Oczekiwane liczby zależą od długości archiwów w checkoutcie (przed i po
+# regeneracji danych), więc liczymy je z plików zamiast wpisywać na sztywno.
+N_ARCH=arch_len('archive/209.json','84')   # lata archiwum ERA5 (Warszawa)
+FIRST_YEAR=2025-N_ARCH+1                    # pierwszy rok archiwum
+TREND=N_ARCH+1                              # archiwum + bieżący rok 2026
+YEAR_OPTIONS=86                             # selektor lat 2026–1941
+
 server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
 Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
@@ -19,7 +30,7 @@ with sync_playwright() as pw:
         page.route('http://127.0.0.1:*/regions.json',lambda route:route.fulfill(json=fixture))
     page.goto(f'http://127.0.0.1:{server.server_port}')
     expect(page.locator('#place')).to_contain_text('Warszawa')
-    expect(page.locator('#trend button')).to_have_count(36)
+    expect(page.locator('#trend button')).to_have_count(TREND)
     expect(page.locator('.filters #other')).to_have_count(0)
     expect(page.locator('#comparison #other')).to_have_count(1)
     expect(page.locator('#versus')).to_be_hidden()
@@ -35,9 +46,9 @@ with sync_playwright() as pw:
         page.locator('#city').fill(city_name)
         page.locator('#matches button').first.click()
         expect(page.locator('#place')).to_contain_text(city_name+' · 2000',timeout=15000)
-        expect(page.locator('#year option')).to_have_count(36)
+        expect(page.locator('#year option')).to_have_count(YEAR_OPTIONS)
         expect(page.locator('#year')).to_be_enabled()
-        expect(page.locator('#trend button')).to_have_count(36)
+        expect(page.locator('#trend button')).to_have_count(TREND)
         expect(page.locator("#gauge span")).to_have_count(5)
         expect(page.locator("#gauge [aria-current]")).to_have_count(1)
         expect(page.locator("#scale span")).to_have_count(5)
@@ -48,7 +59,7 @@ with sync_playwright() as pw:
     expect(page.locator('#dryest button')).to_have_count(5)
     expect(page.locator('#wettest button')).to_have_count(5)
     page.locator('#trend button').first.click()
-    expect(page.locator('#place')).to_contain_text('1991')
+    expect(page.locator('#place')).to_contain_text(str(FIRST_YEAR))
     page.select_option('#year','2026')
     for name in ['Zakopane','Hel','Suwałki','Łomża','Kłodzko']:
         page.locator('#city').fill(name)
@@ -90,7 +101,8 @@ with sync_playwright() as pw:
         expect(page.locator('#observed')).to_contain_text(unit)
         expect(page.locator('#versus')).to_contain_text('1997')
         expect(page.locator('#map g')).to_have_count(16,timeout=20000)
-        expect(page.locator('#trend button')).to_have_count(36)
+        exp=arch_len('archive/province-6.json')+1 if key=='rain' else arch_len(f'climate/{key}/p6.json')+1
+        expect(page.locator('#trend button')).to_have_count(exp)
         expect(page.locator("#gauge span")).to_have_count(5)
         expect(page.locator("#gauge [aria-current]")).to_have_count(1)
         expect(page.locator("#scale span")).to_have_count(5)

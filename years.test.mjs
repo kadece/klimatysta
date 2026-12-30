@@ -21,6 +21,14 @@ test('brakujące dni w regionie wyłączają miesiąc z rankingu',()=>{
   assert.equal(p.left.gaps,1)
   assert.equal(ranking(data,0).length,35)
 })
+test('dłuższe archiwum wyznacza pierwszy rok z długości pliku',()=>{
+  const long=Array.from({length:85},(_,i)=>Array(365).fill(i+10))
+  const data=series(current,long)
+  assert.equal(Object.keys(data).length,86)
+  assert.ok(data[1941]&&data[2025]&&data[2026])
+  assert.equal(data[1941].rain[0],1)
+  assert.equal(compare(data,2026,1941,-1).delta,357)
+})
 test('archiwum ma komplet miast i regionów oraz odtwarza normy',async()=>{
   const {readFileSync}=await import('node:fs')
   const {provinces}=await import('./towns.mjs')
@@ -30,9 +38,10 @@ test('archiwum ma komplet miast i regionów oraz odtwarza normy',async()=>{
     const row=json('grid/'+i+'.json'),history=json('archive/'+i+'.json')
     for(const [x,latest] of Object.entries(row)){
       const records=series(latest,history[x])
-      assert.equal(Object.keys(records).length,36)
+      const first=2025-history[x].length+1
+      assert.equal(Object.keys(records).length,history[x].length+1)
       assert.ok(history[x].every(d=>d.every(n=>Number.isFinite(n)&&n>=0)))
-      latest.norm.forEach((v,j)=>assert.equal(history[x].slice(0,30).reduce((a,r)=>a+r[j],0),v))
+      latest.norm.forEach((v,j)=>assert.equal(history[x].slice(1991-first,2021-first).reduce((a,r)=>a+r[j],0),v))
       count++
     }
   }
@@ -41,7 +50,7 @@ test('archiwum ma komplet miast i regionów oraz odtwarza normy',async()=>{
   provinces.forEach((name,i)=>{
     const history=json('archive/province-'+i+'.json')
     const records=series({...regions[name],regional:true},history)
-    assert.equal(Object.keys(records).length,36)
+    assert.equal(Object.keys(records).length,history.length+1)
     assert.ok(history.every(row=>row.some(n=>n>0)))
   })
 })

@@ -110,6 +110,6 @@ if __name__=='__main__':
         if len(sys.argv)==1:
             prepare(2026)
             if not old:
-                for year in range(1991,2021):
+                for year in range(1979,2021):
                     prepare(year)
         build()

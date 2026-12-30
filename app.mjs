@@ -1,7 +1,7 @@
 import {scaleFor,spread,level} from './scale.mjs'
 import {snowCell} from './snow-cells.mjs'
 import {cell} from './cells.mjs'
-import {series,years,ranking,compare} from './years.mjs?v=5'
+import {series,years,ranking,compare} from './years.mjs?v=6'
 import {summary,metrics,climateSeries} from './stat.mjs'
 import {date,today} from './rain.mjs'
 import {towns,provinces} from './towns.mjs'
@@ -159,7 +159,7 @@ for(const y of years){
 }
 let year=years.includes(+q.get('rok'))?+q.get('rok'):2026
 yearField.value=year
-let records={},mapToken=0
+let records={},mapToken=0,available=[]
 const archives=new Map()
 async function archive(key){
   if(!archives.has(key))archives.set(key,readFile('archive/'+key+'.json',null))
@@ -168,10 +168,11 @@ async function archive(key){
   return result
 }
 function selectYear(y,m=selected,scroll=false){
+  const next=records[y]
+  if(!next)return
   year=y
   yearField.value=y
-  current=records[y]
-  if(!current){load();return}
+  current=next
   months.forEach((_,i)=>period.options[i+1].disabled=!summary(current,i))
   show(summary(current,m)?m:-1)
   if(scroll)document.querySelector('.intro').scrollIntoView()
@@ -184,7 +185,7 @@ other.onchange=renderComparison
 
 function renderComparison(){
   if(+other.value===year||yearField.disabled)other.value=''
-  for(const opt of other.options)opt.disabled=+opt.value===year
+  for(const opt of other.options)opt.disabled=+opt.value===year||!available.includes(+opt.value)
   other.disabled=yearField.disabled
   const panel=$('versus')
   panel.hidden=!other.value
@@ -222,7 +223,7 @@ function barStyle(value,floor,span,horizontal=false){
 }
 
 function historyPanel(m){
-  $('historyTitle').textContent=(m<0?(mean?'Średnie roczne':'Sumy roczne'):months[m])+' · '+locationName+' · 1991–2026'
+  $('historyTitle').textContent=(m<0?(mean?'Średnie roczne':'Sumy roczne'):months[m])+' · '+locationName+' · '+Math.min(...available)+'–2026'
   const bars=Object.entries(records).map(([y,d])=>[+y,summary(d,m)]).filter(([,s])=>s)
   const floor=Math.min(0,...bars.map(([,s])=>s.actual))
   const max=Math.max(0,...bars.map(([,s])=>s.actual))-floor||1
@@ -315,6 +316,10 @@ async function load(){
     return
   }
   records=climateData||series(data,values)
+  available=Object.keys(records).map(Number)
+  for(const sel of [yearField,other])for(const opt of sel.options){const y=+opt.value;if(y)opt.disabled=!available.includes(y)}
+  if(!records[year])year=available.reduce((a,b)=>Math.abs(b-year)<Math.abs(a-year)?b:a)
+  if(+other.value&&!records[+other.value])other.value=''
   if(!values){
     $('status').textContent='Nie udało się pobrać archiwum. Dostępny jest tylko rok 2026. '
     const retry=document.createElement('button')
