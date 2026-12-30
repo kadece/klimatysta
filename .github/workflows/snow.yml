@@ -5,7 +5,7 @@ on:
     - cron: "12 10 * * *"
   push:
     branches: [main]
-    paths: ['snow.py','snow_geometry.py','snow-cells.mjs','.github/workflows/snow.yml']
+    paths: ['snow-map.mjs','.github/scripts/build-snow.sh','stat.mjs','scale.mjs','snow.py','snow_geometry.py','snow-cells.mjs','powiats.json','powiat-weights.json','.github/workflows/snow.yml']
 permissions:
   contents: write
 jobs:
@@ -15,15 +15,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - run: pip install omfiles==1.2.0 numpy fsspec aiohttp requests netCDF4 shapely pyproj
       - uses: actions/cache@v4
         with:
           path: snow-cache/
           key: snow-${{ github.run_id }}
           restore-keys: snow-
-      - run: |
-          node --input-type=module -e 'import {snowCells} from "./snow-cells.mjs";console.log(JSON.stringify(snowCells))' > snow-points.json
-          python -u snow.py ${{ github.event_name == 'schedule' && '--daily' || '--rebuild' }}
+      - run: bash .github/scripts/build-snow.sh ${{ github.event_name == 'schedule' && '--daily' || '--rebuild' }}
       - name: Verify the full snow archive
         run: |
           python - <<'PY'
@@ -31,5 +28,18 @@ jobs:
           for key in json.load(open('snow-points.json'))+[f'p{i}' for i in range(16)]:
               rows=json.loads(pathlib.Path(f'climate/snow/{key}.json').read_text())
               assert len(rows)==76 and all(len(row)==365 for row in rows),key
+          for terc in json.load(open('powiats.json')):
+              rows=json.loads(pathlib.Path(f'climate/snow/{terc}.json').read_text())
+              assert len(rows)==76 and all(len(row)==365 for row in rows),terc
+          tab=json.loads(pathlib.Path('climate/snow/powiat-map.json').read_text())
+          assert tab['start']==1950 and tab['years']==76 and len(tab['data'])==380
+          for terc,d in tab['data'].items():
+              assert len(d['a'])==76 and all(len(r)==13 for r in d['a']),terc
+              assert len(d['n'])==13 and len(d['s'])==13 and len(d['current'])==13,terc
+          now=json.loads(pathlib.Path('climate/snow/now.json').read_text())
+          assert all(terc in now for terc in json.load(open('powiats.json')))
           PY
+      - run: node --test
+      - run: pip install playwright && python -m playwright install chromium --only-shell
+      - run: python smoke.py
       - run: bash .github/scripts/publish.sh 'Zaktualizuj pokrywę śnieżną ERA5-Land' climate/snow

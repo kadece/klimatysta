@@ -7,6 +7,8 @@ import {date,today} from './rain.mjs'
 import {towns,provinces} from './towns.mjs'
 import {shapes} from './shapes.mjs'
 import {cityReader} from './grid-data.mjs'
+import {powiats} from './powiats.mjs'
+import {powiatShapes} from './powiat-shapes.mjs'
 const $ = id=>document.getElementById(id)
 const months='Styczeń Luty Marzec Kwiecień Maj Czerwiec Lipiec Sierpień Wrzesień Październik Listopad Grudzień'.split(' ')
 const short=i=>months[i].slice(0,3)
@@ -20,6 +22,7 @@ const metric=Object.hasOwn(metrics,q.get('parametr'))?q.get('parametr'):'rain'
 const [title,u,,,minTitle,maxTitle,chartTitle]=metrics[metric]
 const isRain=metric==='rain',temp=metric==='temp',mean=temp||metric==='wind'
 const snow=metric==='snow',source=snow?'ERA5-Land':'ERA5'
+let mapLevel=snow&&q.get('mapa')==='powiaty'?'powiaty':'woj'
 const {names:grades,colors}=scaleFor(metric)
 function grade(data,s,m,set=records){
   return level(s.diff,spread(set,data,s,m))
@@ -52,6 +55,12 @@ if(temp||snow){
   $('mode').options[0].disabled=true
   $('mode').options[0].hidden=true
 }
+const mapLevelSel=$('maplevel')
+if(snow){
+  mapLevelSel.hidden=false
+  mapLevelSel.value=mapLevel
+  mapLevelSel.onchange=()=>{mapLevel=mapLevelSel.value;renderComparison();drawMap()}
+}
 const tabs=Object.entries(metrics).map(([key,[name]])=>{
   const a=document.createElement('a')
   a.textContent=name
@@ -71,7 +80,11 @@ tabURLs()
 
 const olsztyn='Olsztyn (warmińsko-mazurskie)'
 const regions=provinces.map(n=>'woj. '+n)
-const options=[...regions,...names]
+const powiatIndex=new Map(powiats.map((p,i)=>[p[1],i]))
+const regionOf=n=>towns[n]?provinces[towns[n][2]]:powiatIndex.has(n)?'powiat · '+powiats[powiatIndex.get(n)][2]:'średnia obszarowa'
+const MLEN=[31,28,31,30,31,30,31,31,30,31,30,31]
+const MSTART=[0];for(let i=0;i<11;i++)MSTART.push(MSTART[i]+MLEN[i])
+const options=[...regions,...names,...(snow?powiats.map(p=>p[1]):[])]
 const initial=q.get('miasto')==='Olsztyn'?olsztyn:q.get('miasto')
 let locationName=options.includes(initial)?initial:'Warszawa'
 citySelect.value=locationName
@@ -92,7 +105,7 @@ function suggest(value){
     const button=document.createElement('button')
     button.textContent=n
     const hint=document.createElement('small')
-    hint.textContent=towns[n]?provinces[towns[n][2]]:'Średnia wojewódzka'
+    hint.textContent=towns[n]?provinces[towns[n][2]]:powiatIndex.has(n)?'Powiat · '+powiats[powiatIndex.get(n)][2]:'Średnia wojewódzka'
     button.append(hint)
     button.onmousedown=e=>e.preventDefault()
     button.onclick=()=>choose(n)
@@ -132,7 +145,7 @@ const embeddedGrid = {}
 const embeddedRegions = {}
 async function readFile(file,fallback){
   const urls=['https://raw.githubusercontent.com/kadece/klimatysta/main/'+file,'./'+file]
-  if(file==='regions.json'||file.startsWith('archive/')||(file.startsWith('climate/')&&!file.endsWith('/now.json')))urls.reverse()
+  if(file==='regions.json'||file.startsWith('archive/')||(file.startsWith('climate/')&&!file.endsWith('/now.json')&&!file.endsWith('/powiat-map.json')))urls.reverse()
   for(const url of urls){
     if(url.startsWith('.')&&location.protocol==='file:')continue
     try{
@@ -197,6 +210,7 @@ function renderComparison(){
     const url=new URL(location.href)
     url.search=new URLSearchParams({miasto:locationName,miesiac:selected+1,rok:year,parametr:metric})
     if(other.value)url.searchParams.set('porownaj',other.value)
+    if(snow&&mapLevel==='powiaty')url.searchParams.set('mapa','powiaty')
     history.replaceState(null,'',url)
     tabURLs()
   }
@@ -286,12 +300,13 @@ let regionPromise=isRain?loadRegions():null
 async function load(){
   const id=++seq
   const idx=regions.indexOf(locationName)
+  const pidx=snow?powiatIndex.get(locationName):undefined
   $('report').hidden=true
   period.disabled=yearField.disabled=true
   $('status').textContent='Pobieram dane · '+locationName+'…'
   let data,values,climateData
   if(!isRain){
-    climateData=await climate(idx>=0?'p'+idx:snow?snowCell(locationName):cell(locationName).join('_'))
+    climateData=await climate(idx>=0?'p'+idx:pidx!=null?powiats[pidx][0]:snow?snowCell(locationName):cell(locationName).join('_'))
     data=climateData?.[2026]
     values=climateData
   }else if(idx>=0){
@@ -369,7 +384,7 @@ function show(m){
   }
   $('observed').textContent=year+' · '+fmt(s.actual)+' '+u
   $('baseline').textContent='Norma '+fmt(s.normal)+' '+u
-  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.'+year+' włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):source+' · '+(towns[locationName]?provinces[towns[locationName][2]]:'średnia obszarowa')+(metric==='sun'?' · szacunek godzin ze słońcem':'')+(year===2026?' · ok. 5 dni opóźnienia':''))
+  $('stamp').textContent='Dane do '+day(current.rain.length-1)+'.'+year+' włącznie · '+(current.regional?'NOAA CPC · średnia obszarowa'+yearsText(current,s):source+' · '+regionOf(locationName)+(metric==='sun'?' · szacunek godzin ze słońcem':'')+(year===2026?' · ok. 5 dni opóźnienia':''))
   const all=months.map((_,i)=>summary(current,i))
   const extent=all.flatMap(a=>a?[a.actual,a.normal]:[])
   const floor=Math.min(0,...extent),max=Math.max(0,...extent)-floor||1
@@ -420,9 +435,90 @@ function emptyMap(message,retry=false){
   $('scale').replaceChildren()
 }
 
+async function powiatTable(){
+  const path='climate/snow/powiat-map.json'
+  if(!archives.has(path))archives.set(path,readFile(path,null))
+  const result=await archives.get(path)
+  if(!result)archives.delete(path)
+  return result
+}
+async function drawPowiatMap(token){
+  $('mapTitle').textContent=title+' w powiatach'
+  $('maptop').textContent='Powiat'
+  $('map').setAttribute('aria-label','Mapa powiatów')
+  $('retryMap').hidden=true
+  $('mapdate').textContent='Pobieram mapę…'
+  $('map').innerHTML=powiatShapes.map(([, ,path])=>'<path d="'+path+'" fill="#dbe5ed"/>').join('')
+  $('rows').replaceChildren()
+  $('scale').replaceChildren()
+  const tab=await powiatTable()
+  if(token!==mapToken)return
+  if(!tab?.data){
+    $('mapdate').textContent='Brak danych mapy powiatowej. Odśwież stronę, aby spróbować ponownie.'
+    $('retryMap').hidden=false
+    return
+  }
+  const p=selected<0?0:selected+1
+  const start=selected<0?0:MSTART[selected],length=selected<0?365:MLEN[selected]
+  const mode=$('mode').value
+  const rows=powiats.map(([terc,label,woj],i)=>{
+    const d=tab.data[terc]
+    if(!d)return null
+    if(year===2026){
+      const result=d.current[p]
+      return result&&{i,label,woj,start,length,...result}
+    }
+    const yi=year-tab.start
+    if(yi<0||yi>=tab.years)return null
+    const actual=d.a[yi][p]/100,normal=d.n[p]
+    const diff=Math.round((actual-normal)*1e8)/1e8
+    return {i,label,woj,actual,normal,diff,sd:d.s[p],n:length,start,length}
+  })
+  if(rows.some(r=>!r)){
+    $('mapdate').textContent=year<tab.start?'Pokrywa śnieżna dla powiatów jest dostępna od '+tab.start+' r. Wybierz późniejszy rok, żeby zobaczyć mapę.':'Brak danych za ten okres'
+    $('map').replaceChildren()
+    $('rows').replaceChildren()
+    $('scale').replaceChildren()
+    return
+  }
+  const s=rows[0]
+  $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.n<s.length?' · niepełny okres':'')+' · '+source+' · średnia ważona powierzchnią'
+  const vals=rows.map(r=>mode==='actual'?r.actual:r.diff)
+  const low=Math.min(...vals),high=Math.max(...vals)
+  const total=mode==='actual'
+  const levels=rows.map(r=>level(r.diff,r.sd))
+  $('scale').classList.toggle('bands',!total)
+  $('scale').innerHTML=total?fmt(low)+' '+u+' <i style="background:linear-gradient(90deg,#ebf6ff,#07578e)"></i>'+fmt(high)+' '+u:bands()
+  if(!total&&levels.includes(null))$('mapdate').textContent+=' · biały obszar oznacza brak oceny'
+  const active=powiatIndex.get(locationName)??-1
+  const order=rows.map((_,i)=>i).sort((a,b)=>vals[b]-vals[a])
+  $('map').innerHTML=order.slice().sort((a,b)=>(a===active)-(b===active)).map(i=>{
+    const r=rows[i],v=vals[i],[x,y,path]=powiatShapes[i]
+    const t=(v-low)/(high-low||1)
+    const rgb=[235,246,255].map((c,k)=>Math.round(c+([7,87,142][k]-c)*t))
+    const fill=total?'rgb('+rgb+')':colors[levels[i]]??'#fff'
+    const tip=r.label+' ('+r.woj+') · '+fmt(r.actual)+' '+u+' · norma '+fmt(r.normal)+' '+u+' · '+signed(r.diff)+' '+u+' · '+(grades[levels[i]]??'Brak oceny')
+    return '<g role="button" aria-label="'+tip+'" aria-pressed="'+(i===active)+'" tabindex="0" data-i="'+i+'"><title>'+tip+'</title><path d="'+path+'" fill="'+fill+'"/></g>'
+  }).join('')
+  $('rows').innerHTML=order.map(i=>{
+    const r=rows[i]
+    return '<tr class="'+(i===active?'active':'')+'"><td><button data-i="'+i+'">'+r.label+'</button></td><td>'+fmt(r.actual)+'</td><td>'+fmt(r.normal)+'</td><td title="'+(grades[levels[i]]??'Brak oceny')+'" style="border-right:5px solid '+(colors[levels[i]]??'transparent')+'">'+signed(r.diff)+' '+u+'</td></tr>'
+  }).join('')
+  for(const el of $('atlas').querySelectorAll('[data-i]')){
+    el.onclick=()=>choose(powiats[el.dataset.i][1],true)
+    if(el.tagName==='g')el.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}
+    }
+  }
+}
+
 async function drawMap(){
   const token=++mapToken
   $('firstMapYear').hidden=true
+  if(snow&&mapLevel==='powiaty')return drawPowiatMap(token)
+  $('mapTitle').textContent=title+' w województwach'
+  $('maptop').textContent='Województwo'
+  $('map').setAttribute('aria-label','Mapa województw')
   if(isRain&&year<1979){
     emptyMap('Mapa opadów jest dostępna od 1979 r. Dane miejskie sięgają 1941 r.')
     $('firstMapYear').hidden=false

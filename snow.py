@@ -69,7 +69,7 @@ def fetch(key):
 def load(key):return np.load(cache/(key+'.npy'))
 def write(path,data):path.write_text(json.dumps(data,separators=(',',':'),allow_nan=False)+'\n')
 
-init=not (folder/'p0.json').exists() or '--rebuild' in sys.argv
+init=not (folder/'powiat-map.json').exists() or '--rebuild' in sys.argv
 end=min(chunk(date(2026,12,31)),max(int(k.split('chunk_')[1].split('.')[0]) for k in listing(prefix) if 'chunk_' in k))
 keys=['chunk_'+str(i) for i in range(chunk(date(2023 if init else 2026,1,1)),end+1)]
 for k in keys[-2:]:(cache/(k+'.npy')).unlink(missing_ok=True)
@@ -78,7 +78,13 @@ fetch('chunk_974')
 if init:fetch(f'year_{START_YEAR}')
 with ThreadPoolExecutor(5) as pool:list(pool.map(fetch,keys))
 points=json.load(open('snow-points.json'))
-ids=points+['p'+str(i) for i in range(16)]
+powiats=json.load(open('powiats.json'))
+tercs=sorted(powiats)
+pw=json.load(open('powiat-weights.json'))
+W=np.zeros((len(tercs),61*106))
+for r,t in enumerate(tercs):
+    for i,wt in pw[t]:W[r,i]=wt
+ids=points+['p'+str(i) for i in range(16)]+tercs
 w=weights(10)
 ys,xs=np.array([list(map(int,p.split('_'))) for p in points]).T
 def calculate(year):
@@ -100,6 +106,14 @@ def calculate(year):
     cover=w@valid.reshape(-1,n)
     assert cover.min()>.84,cover.min()
     region=(w@snow.reshape(-1,n))/cover
+    pcover=W@valid.reshape(-1,n)
+    pnum=W@snow.reshape(-1,n)
+    # A missing observation must never count as a snow-free day.
+    missing=np.argwhere(pcover<=0)
+    if missing.size:
+        r,j=missing[0]
+        raise ValueError(f'Brak danych dla powiatu {tercs[r]} w dniu {date(year,1,1)+timedelta(days=int(j))}')
+    pregion=pnum/pcover
     city=snow[ys-490,xs-140]
     for i in np.flatnonzero(~valid[ys-490,xs-140].all(axis=1)):
         y,x=ys[i]-490,xs[i]-140
@@ -108,11 +122,11 @@ def calculate(year):
         j=np.argmin(dist)
         assert dist[j]<=5,points[i]
         city[i]=snow[yy[j],xx[j]]
-    matrix=np.vstack([city,region])
+    matrix=np.vstack([city,region,pregion])
     if calendar.isleap(year):
         matrix[:,58]+=matrix[:,59]
         matrix=np.delete(matrix,59,axis=1)
-    print(year,'Warszawa',matrix[ids.index('522_210')].sum(),'regions',matrix[-16:].sum(axis=1).round(1),flush=True)
+    print(year,'Warszawa',matrix[ids.index('522_210')].sum(),'regions',matrix[len(points):len(points)+16].sum(axis=1).round(1),flush=True)
     return np.rint(matrix*100).astype(int)
 if init:
     past=np.stack([calculate(y) for y in range(START_YEAR,2026)],axis=1)
