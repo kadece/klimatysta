@@ -132,7 +132,7 @@ const embeddedGrid = {}
 const embeddedRegions = {}
 async function readFile(file,fallback){
   const urls=['https://raw.githubusercontent.com/kadece/klimatysta/main/'+file,'./'+file]
-  if(file.startsWith('archive/')||(file.startsWith('climate/')&&!file.endsWith('/now.json')))urls.reverse()
+  if(file==='regions.json'||file.startsWith('archive/')||(file.startsWith('climate/')&&!file.endsWith('/now.json')))urls.reverse()
   for(const url of urls){
     if(url.startsWith('.')&&location.protocol==='file:')continue
     try{
@@ -146,9 +146,11 @@ let readCity=cityReader(readFile,embeddedGrid)
 async function loadRegions(){
   const data=await readFile('regions.json',embeddedRegions)
   if(!provinces.every(n=>data[n]?.rain?.length&&data[n]?.norm?.length===365)){
-    $('mapdate').textContent='Brak danych regionalnych. Odśwież stronę, aby spróbować ponownie.'
+    $('mapdate').textContent='Nie udało się pobrać danych regionalnych.'
+    $('retryMap').hidden=false
     return
   }
+  $('retryMap').hidden=true
   regionalData=data
   for(const n of provinces)regionalData[n].regional=true
   drawMap()
@@ -410,36 +412,69 @@ function plot(s){
   html+='<path d="'+path(0)+' V'+y(0)+' H48Z" fill="url(#fade)"/><path d="'+path(1)+'" stroke="#71859a" stroke-dasharray="5 5" stroke-width="2" fill="none"/><path d="'+path(0)+'" stroke="#097bd5" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="'+x(s.n)+'" cy="'+y(s.actual)+'" r="4" fill="#097bd5"/>'
   svg.innerHTML=html
 }
+function emptyMap(message,retry=false){
+  $('mapdate').textContent=message
+  $('retryMap').hidden=!retry
+  $('map').innerHTML=shapes.map(([, ,path])=>'<path d="'+path+'" fill="#dbe5ed"/>').join('')
+  $('rows').replaceChildren()
+  $('scale').replaceChildren()
+}
+
 async function drawMap(){
-  if(isRain&&!regionalData[provinces[0]])return
   const token=++mapToken
-  $('mapdate').textContent='Pobieram mapę…'
-  const sets=await Promise.all(provinces.map(async(name,i)=>{
-    if(!isRain)return climate('p'+i)
-    return series(regionalData[name],await archive('province-'+i))
-  }))
-  if(token!==mapToken)return
-  const rows=sets.map(set=>set?.[year])
-  const values=rows.map(d=>d&&summary(d,selected))
-  if(values.some(v=>!v)){
-    const first=isRain&&sets.every(set=>set?.[1991])?Math.max(...sets.map(set=>Math.min(...Object.keys(set).map(Number)))):null
-    $('mapdate').textContent=first&&year<first?'Opady dla województw są dostępne od '+first+' r. Wybierz późniejszy rok, żeby zobaczyć mapę.':'Brak danych za ten okres'
-    for(const id of ['map','rows','scale'])$(id).replaceChildren()
+  $('firstMapYear').hidden=true
+  if(isRain&&year<1979){
+    emptyMap('Mapa opadów jest dostępna od 1979 r. Dane miejskie sięgają 1941 r.')
+    $('firstMapYear').hidden=false
     return
   }
-  const s=values[0],mode=$('mode').value
+  if(isRain&&!regionalData[provinces[0]])return
+  $('retryMap').hidden=true
+  const sets=provinces.map(name=>isRain?{2026:regionalData[name]}:null)
+  if(isRain&&year===2026)renderMap(sets,true)
+  else emptyMap('Pobieram mapę…')
+  await Promise.all(provinces.map(async(name,i)=>{
+    try{
+      if(!isRain)sets[i]=await climate('p'+i)
+      else{
+        const data=await archive('province-'+i)
+        if(!Array.isArray(data)||data.length!==47)throw Error('Niepełne archiwum')
+        sets[i]=series(regionalData[name],data)
+      }
+    }catch{
+      if(isRain)archives.delete('province-'+i)
+    }
+  }))
+  if(token===mapToken)renderMap(sets,false)
+}
+
+function renderMap(sets,pending){
+  const focus=$('atlas').contains(document.activeElement)?document.activeElement:null
+  const rows=sets.map(set=>set?.[year])
+  const values=rows.map(d=>d&&summary(d,selected))
+  const s=values.find(Boolean),mode=$('mode').value
+  if(!s){
+    emptyMap('Brak danych regionalnych za ten okres.',!pending)
+    return
+  }
   $('mapdate').textContent=day(s.start)+' – '+day(s.start+s.n-1)+'.'+year+(s.gaps?' · pominięte dni: '+s.gaps:'')+' · '+(isRain?'NOAA CPC':source)+' · średnia ważona powierzchnią'
-  const vals=values.map(v=>v[mode])
-  const low=Math.min(...vals),high=Math.max(...vals)
+  const vals=values.map(v=>v?.[mode])
+  const valid=vals.filter(Number.isFinite)
+  const low=Math.min(...valid),high=Math.max(...valid)
   const total=mode==='actual'
-  const levels=values.map((v,i)=>grade(rows[i],v,selected,sets[i]))
+  const levels=values.map((v,i)=>v?grade(rows[i],v,selected,sets[i]):null)
   $('scale').classList.toggle('bands',!total)
   $('scale').innerHTML=total?fmt(low)+' '+u+' <i style="background:linear-gradient(90deg,#ebf6ff,#07578e)"></i>'+fmt(high)+' '+u:bands()
-  if(!total&&levels.includes(null))$('mapdate').textContent+=' · biały obszar oznacza brak oceny'
+  if(pending&&!total)$('mapdate').textContent+=' · wczytuję skalę kolorów…'
+  if(!pending){
+    if(!total&&levels.includes(null))$('mapdate').textContent+=' · biały obszar oznacza brak oceny'
+    $('retryMap').hidden=sets.every(set=>set?.[year]&&set?.[1991])
+  }
   const active=towns[locationName]?.[2]??regions.indexOf(locationName)
-  const order=values.map((_,i)=>i).sort((a,b)=>vals[b]-vals[a])
+  const order=values.map((_,i)=>i).sort((a,b)=>(vals[b]??-Infinity)-(vals[a]??-Infinity))
   $('map').innerHTML=order.slice().sort((a,b)=>(a===active)-(b===active)).map(i=>{
     const v=vals[i], [x,y,path]=shapes[i]
+    if(!values[i])return '<g aria-label="'+provinces[i]+' · brak danych"><path d="'+path+'" fill="#fff"/><text x="'+x+'" y="'+y+'">—</text></g>'
     const t=(v-low)/(high-low||1)
     const rgb=[235,246,255].map((c,k)=>Math.round(c+([7,87,142][k]-c)*t))
     const fill=total?'rgb('+rgb+')':colors[levels[i]]??'#fff'
@@ -450,6 +485,7 @@ async function drawMap(){
   }).join('')
   $('rows').innerHTML=order.map(i=>{
     const a=values[i]
+    if(!a)return '<tr><td>'+provinces[i]+'</td><td colspan="3">Brak danych</td></tr>'
     return '<tr class="'+(i===active?'active':'')+'"><td><button data-i="'+i+'">'+provinces[i]+'</button></td><td>'+fmt(a.actual)+'</td><td>'+fmt(a.normal)+'</td><td title="'+(grades[levels[i]]??'Brak oceny')+'" style="border-right:5px solid '+(colors[levels[i]]??'transparent')+'">'+change(a)+'</td></tr>'
   }).join('')
   for(const el of $('atlas').querySelectorAll('[data-i]')){
@@ -458,6 +494,12 @@ async function drawMap(){
       if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}
     }
   }
+  if(focus?.dataset.i)$('atlas').querySelector(focus.localName+'[data-i="'+focus.dataset.i+'"]')?.focus({preventScroll:true})
+}
+$('firstMapYear').onclick=()=>selectYear(1979)
+$('retryMap').onclick=()=>{
+  if(isRain&&!regionalData[provinces[0]])regionPromise=loadRegions()
+  else drawMap()
 }
 $('mode').onchange=drawMap
 period.onchange=()=>show(+period.value)
