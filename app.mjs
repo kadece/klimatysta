@@ -185,7 +185,7 @@ other.onchange=renderComparison
 
 function renderComparison(){
   if(+other.value===year||yearField.disabled)other.value=''
-  for(const opt of other.options)opt.disabled=+opt.value===year||!available.includes(+opt.value)
+  for(const opt of other.options){const y=+opt.value;opt.disabled=y===year||(y!==0&&!available.includes(y))}
   other.disabled=yearField.disabled
   const panel=$('versus')
   panel.hidden=!other.value
