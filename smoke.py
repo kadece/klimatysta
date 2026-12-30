@@ -241,7 +241,7 @@ with sync_playwright() as pw:
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     expect(page.locator('#overview [data-key="hot"]')).to_contain_text('maks. ≥ 30°C')
     expect(page.locator('#overview [data-key="frost"]')).to_contain_text('maks. < 0°C')
-    expect(page.locator('#overview [data-key="hot"] circle')).to_have_count(3)
+    expect(page.locator('#overview [data-key="hot"] .spark circle')).to_have_count(3)
     page.select_option('#period','custom')
     page.select_option('#year','1950')
     expect(page.locator('#overview h2')).to_contain_text('1950–2026')
