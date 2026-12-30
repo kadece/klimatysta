@@ -82,3 +82,11 @@ export function renderRecords(panel,report,place,year,month){
     '</tbody></table><p>Rekordy modelowe ERA5 z danych godzinowych. Najcieplejsza noc to najwyższe minimum od 21:00 do 6:00 (UTC+1, bez 6:00). Data wskazuje poranek. Przy remisie w jednym roku podajemy pierwszą datę. Temperatury porównujemy z dokładnością do 0,1°C.</p>'
   panel.querySelector('h2').textContent='Rekordy temperatury · '+place+' · '+(month?month+' ':'')+year
 }
+
+export function temperatureDays(past,latest){
+  const n=latest.days
+  if(past?.length!==85||!Number.isInteger(n)||n<357||n>365)throw Error('Niepełne dane')
+  const rows=past.map(row=>periodValues(row,-1,n-334).result)
+  rows.push(periodValues(latest.row,-1,31).result)
+  return {hot:rows.map(r=>r[6]),frost:rows.map(r=>r[7]),n}
+}

@@ -1,4 +1,4 @@
-import {annual,trend} from './analysis.mjs'
+import {annual,trend,linearTrend} from './analysis.mjs?v=2'
 import {metrics} from './stat.mjs'
 import {scaleFor} from './scale.mjs'
 import {date} from './rain.mjs'
@@ -11,9 +11,13 @@ const symbols={
   wind:'<path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h10a3 3 0 1 1-3 3"/>',
   snow:[0,60,120].map(a=>'<path transform="rotate('+a+' 12 12)" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/>').join('')
 }
+symbols.hot=symbols.sun
+symbols.frost=symbols.snow
 const labels={
   rain:['Suma opadów','Robi się bardziej sucho','Robi się bardziej mokro'],
   temp:['Średnia temperatura','Robi się chłodniej','Robi się cieplej'],
+  hot:['Dni upalne','Ubywa dni upalnych','Przybywa dni upalnych'],
+  frost:['Dni mroźne','Ubywa dni mroźnych','Przybywa dni mroźnych'],
   sun:['Godziny słońca','Jest mniej słońca','Jest więcej słońca'],
   wind:['Średnia prędkość wiatru','Wiatr słabnie','Wiatr się nasila'],
   snow:['Dni z pokrywą śnieżną ≥ 1 cm','Śnieg leży krócej','Śnieg leży dłużej']
@@ -34,8 +38,8 @@ function chart(s,unit){
     '<div><span>'+s.start+' · '+number(s.values[0])+' '+unit+'</span><span>'+s.end+' · '+number(s.values.at(-1))+' '+unit+'</span></div></div>'
 }
 function result(k,s,isTrend,href){
-  const unit=metrics[k][1],title=labels[k][0]
-  const head='<div class="measure"><a href="'+href+'">'+title+' ↗</a><small>'+period(s)+(k==='sun'?' · szacunek':'')+'</small></div>'
+  const unit=metrics[k]?.[1]??'dni',title=labels[k][0]
+  const head='<div class="measure"><a href="'+href+'">'+title+' ↗</a><small>'+period(s)+(k==='hot'?' · maks. ≥ 30°C':k==='frost'?' · maks. < 0°C':k==='sun'?' · szacunek':'')+'</small></div>'
   if(isTrend){
     const direction=Math.abs(s.slope)<1e-9?'Bez zmian w trendzie':labels[k][s.slope>0?2:1]
     return head+'<div class="reading"><strong>'+direction+'</strong><b>'+signed(s.slope,2)+' '+unit+' rocznie</b><small>Zmiana według trendu w całym okresie '+signed(s.delta,2)+' '+unit+'</small></div>'+chart(s,unit)
@@ -63,21 +67,22 @@ export function renderReport({place,year,start,isTrend,sets,county,retry}){
   }
   if(county){
     const note=document.createElement('p')
-    note.textContent='Dla powiatów dostępna jest tylko pokrywa śnieżna. Wybierz miasto lub województwo, aby zobaczyć pięć parametrów.'
+    note.textContent='Dla powiatów dostępna jest tylko pokrywa śnieżna. Wybierz miasto lub województwo, aby zobaczyć pozostałe parametry.'
     top.append(note)
   }
   panel.append(top)
   let failed=false
   for(const k of Object.keys(labels)){
-    if(county&&k!=='snow')continue
+    const count=k==='hot'||k==='frost'
+    if((count&&!isTrend)||(county&&k!=='snow'))continue
     const row=document.createElement('div')
     row.className='reportRow'
     row.dataset.key=k
-    const records=sets[k]
+    const records=count?sets.counts:sets[k]
     const first=records&&Math.min(...Object.keys(records).map(Number))
-    const s=records&&(isTrend?trend(records,start):annual(records,year))
+    const s=records&&(count?linearTrend(records[k].slice(start-1941),start,records.n):isTrend?trend(records,start):annual(records,year))
     if(s){
-      const params=new URLSearchParams({parametr:k,miasto:place,rok:isTrend?2026:year})
+      const params=new URLSearchParams({parametr:count?'temp':k,miasto:place,rok:isTrend?2026:year})
       if(county)params.set('mapa','powiaty')
       row.innerHTML=result(k,s,isTrend,'?'+params.toString())
     }else{

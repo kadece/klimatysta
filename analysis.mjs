@@ -18,6 +18,12 @@ export function trend(records,start,end=2026){
   const gaps=valid.filter(v=>!v).length
   if(n===gaps)return null
   const values=rows.map(r=>summary({...r,rain:valid.map((ok,i)=>ok?r.rain[i]:null)},-1).actual)
+  return linearTrend(values,start,n,gaps)
+}
+
+export function linearTrend(values,start,n,gaps=0){
+  if(values.length<2||!values.every(Number.isFinite))return null
+  const end=start+values.length-1
   const mean=values.reduce((a,b)=>a+b,0)/values.length
   const middle=(end-start)/2
   let xy=0,xx=0

@@ -1,5 +1,5 @@
-import {recordsFor,renderRecords} from './records.mjs'
-import {renderReport} from './reports.mjs?v=2'
+import {recordsFor,renderRecords,temperatureDays} from './records.mjs?v=2'
+import {renderReport} from './reports.mjs?v=3'
 import {scaleFor,spread,level} from './scale.mjs'
 import {snowCell} from './snow-cells.mjs'
 import {cell} from './cells.mjs'
@@ -716,8 +716,21 @@ async function loadOverview(id){
   $('overview').hidden=true
   $('status').textContent='Pobieram dane · '+place+'…'
   const keys=county?['snow']:Object.keys(metrics)
+  if(isTrend&&!county)keys.push('counts')
   const sets={}
   await Promise.all(keys.map(async k=>{
+    if(k==='counts'){
+      const idx=regions.indexOf(place)
+      const key=idx>=0?'p'+idx:cell(place).join('_')
+      const paths=['records/'+key,'records/now']
+      try{
+        const [past,now]=await Promise.all(paths.map(p=>archiveClimate(p,'temp')))
+        sets.counts=temperatureDays(past,{days:now.days,row:now.data[key]})
+      }catch{
+        for(const p of paths)archives.delete('climate/temp/'+p+'.json')
+      }
+      return
+    }
     try{sets[k]=await reportData(k,place)}catch{sets[k]=null}
   }))
   if(id!==seq)return

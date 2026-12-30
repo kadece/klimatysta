@@ -25,3 +25,21 @@ test('brakujące dni opadowe są wyłączane ze wszystkich lat',()=>{
   assert.equal(s.slope,-1)
   assert.deepEqual(s.values,[3,2,1])
 })
+
+import {linearTrend} from './analysis.mjs'
+import {temperatureDays} from './records.mjs'
+test('upał i mróz w trendzie do 24 grudnia oraz za pełny rok',()=>{
+  const past=Array.from({length:85},()=>Array.from({length:20},()=>[0,1,0,1,0,1,0,0,0]))
+  past[83][6][6]=2
+  past[84][6][6]=4
+  past[83][13][7]=5
+  past[84][13][7]=4
+  past[84][11][7]=8
+  const row=past[0].slice(0,12).map(a=>a.slice())
+  row[6][6]=6
+  row[11][7]=3
+  const {hot,frost,n}=temperatureDays(past,{days:358,row})
+  assert.equal(linearTrend(hot.slice(-3),2024,n).slope,2)
+  assert.equal(linearTrend(frost.slice(-3),2024,n).delta,-2)
+  assert.equal(temperatureDays(past,{days:365,row}).frost.at(-2),8)
+})

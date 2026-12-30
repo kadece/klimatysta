@@ -114,3 +114,6 @@ body[data-metric=snow] #result{max-width:70%}
  #tempRecords small,#tempRecords thead{font-size:12px}
  #tempRecords th:first-child{width:36%}
 }
+
+.reportRow[data-key=hot] .weatherIcon{background:#ffeadc;color:#b43b1b}
+.reportRow[data-key=frost] .weatherIcon{background:#def4ff;color:#006499}
